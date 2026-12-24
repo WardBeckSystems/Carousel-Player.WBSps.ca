@@ -22,12 +22,13 @@ export class Player {
   /** The turn of the drum, in slots; it only counts up, so that the drum always turns one way. */
   turn = 0;
   running = false;
-  crossfade = readCrossfade();
+  crossfade: number;
   message = '';
   private context: AudioContext | null = null;
   private samples = new Float32Array(2048);
-  constructor(private changed: () => void) {
-    void readPlaylist().then((carts) => { this.carts = carts; this.changed(); });
+  constructor(readonly number: number, private changed: () => void) {
+    this.crossfade = readCrossfade(number);
+    void readPlaylist(number).then((carts) => { this.carts = carts; this.changed(); });
     setInterval(() => void this.watch(), 200);
   }
   /** The slot at the gate, where a deck takes its cart from. */
@@ -41,11 +42,11 @@ export class Player {
   async add(files: File[]): Promise<void> {
     for (const file of files) {
       if (this.carts.length >= SLOTS) { this.message = `THE CAROUSEL HOLDS ${SLOTS} CARTS`; break; }
-      const cart = { identifier: crypto.randomUUID(), name: file.name.replace(/\.[^.]+$/, ''), file };
+      const cart = { identifier: crypto.randomUUID(), name: file.name.replace(/\.[^.]+$/, ''), file, player: this.number };
       await saveCart(cart);
       this.carts.push(cart);
     }
-    saveOrder(this.carts);
+    saveOrder(this.number, this.carts);
     this.changed();
   }
   async remove(slot: number): Promise<void> {
@@ -55,7 +56,7 @@ export class Player {
     SIDES.forEach((side) => this.unload(side));
     await removeCart(cart.identifier);
     this.carts.splice(slot, 1);
-    saveOrder(this.carts);
+    saveOrder(this.number, this.carts);
     this.changed();
   }
   move(slot: number, step: number): void {
@@ -64,12 +65,12 @@ export class Player {
     this.stop();
     SIDES.forEach((side) => this.unload(side));
     [this.carts[slot], this.carts[other]] = [this.carts[other]!, this.carts[slot]!];
-    saveOrder(this.carts);
+    saveOrder(this.number, this.carts);
     this.changed();
   }
   setCrossfade(seconds: number): void {
     this.crossfade = Math.max(0, Math.min(12, seconds));
-    saveCrossfade(this.crossfade);
+    saveCrossfade(this.number, this.crossfade);
     this.changed();
   }
   /** Turns the drum one slot. */
