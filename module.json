@@ -2,15 +2,15 @@
   "modules": [
     { "model": "M749", "name": "Carousel Player", "does": "THE OVERNIGHT PLAYER", "view": "carousel", "archive": null, "from": null,
       "core": { "repo": "WardBeckSystems/Carousel-Player.WBSps.ca", "path": "web", "crate": null }, "engine": null, "io": { "in": "data", "out": "audio" },
-      "guide": ["PUSH START to play the carts in turn.", "PUSH NEXT to cross fade to the next cart.", "PUSH ADVANCE to turn the drum one slot.", "PUSH STOP to end."] },
+      "guide": ["PUSH START to play the carts in turn.", "PUSH NEXT to cross fade now.", "PUSH ADVANCE to turn the drum.", "PUSH STOP to end.", "LISTEN. The playing cart goes silent."] },
     { "model": "M749A", "name": "Carousel Deck A", "does": "DECK A OF THE CAROUSEL", "view": "carousel", "archive": null, "from": null,
       "core": { "repo": "WardBeckSystems/Carousel-Player.WBSps.ca", "path": "web", "crate": null }, "engine": null, "io": { "in": "data", "out": "audio" },
-      "guide": ["PUSH LOAD A to take the cart at the gate.", "PUSH START A to play it.", "PUSH UNLOAD A to give it back."] },
+      "guide": ["PUSH LOAD A for the gate cart.", "PUSH START A to play it.", "PUSH UNLOAD A.", "WATCH the screen say NO CART."] },
     { "model": "M749B", "name": "Carousel Deck B", "does": "DECK B OF THE CAROUSEL", "view": "carousel", "archive": null, "from": null,
       "core": { "repo": "WardBeckSystems/Carousel-Player.WBSps.ca", "path": "web", "crate": null }, "engine": null, "io": { "in": "data", "out": "audio" },
-      "guide": ["PUSH LOAD B to take the cart at the gate.", "PUSH START B to play it.", "PUSH UNLOAD B to give it back."] },
+      "guide": ["PUSH LOAD B for the gate cart.", "PUSH START B to play it.", "PUSH UNLOAD B.", "WATCH the screen say NO CART."] },
     { "model": "M749P", "name": "Carousel Playlist", "does": "THE CARTS OF THE CAROUSEL", "view": "carousel", "archive": null, "from": null,
       "core": { "repo": "WardBeckSystems/Carousel-Player.WBSps.ca", "path": "web", "crate": null }, "engine": null, "io": { "in": "data", "out": "data" },
-      "guide": ["PUSH ADD WAVE FILES and pick your files.", "PUSH ▲ or ▼ to change the order.", "SET the CROSS FADE time."] }
+      "guide": ["PUSH ADD WAVE FILES and pick your files.", "PUSH ▲ or ▼ to change the order.", "SET the CROSS FADE time.", "WATCH the drum fill with carts."] }
   ]
 }
