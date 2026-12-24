@@ -5,7 +5,7 @@
  * Why: the user asked for it (user, 2026-12-24: "a loaded up rotation of wave files that play with cross fades --- the
  * overnight DJ"). The sound plays in this browser. Used by: index.ts.
  */
-import { SLOTS, readPlaylist, saveOrder, saveCart, removeCart, readCrossfade, saveCrossfade, type Cart } from './store';
+import { SLOTS, readLibrary, saveCart, removeCart, onLibrary, libraryChanged, readSlots, saveSlots, readName, saveName, readSaved, writeSaved, readCrossfade, saveCrossfade, type Cart } from './store';
 
 export type Side = 'a' | 'b';
 export const SIDES: Side[] = ['a', 'b'];
@@ -17,7 +17,10 @@ export interface Deck {
 const emptyDeck = (): Deck => ({ slot: null, sound: null, source: null, gain: null, analyser: null, startedAt: 0, handedOver: false });
 
 export class Player {
+  /** The carts in the slots, slot 1 first. */
   carts: Cart[] = [];
+  library: Cart[] = [];
+  name: string;
   decks: Record<Side, Deck> = { a: emptyDeck(), b: emptyDeck() };
   /** The turn of the drum, in slots; it only counts up, so that the drum always turns one way. */
   turn = 0;
@@ -28,7 +31,9 @@ export class Player {
   private samples = new Float32Array(2048);
   constructor(readonly number: number, private changed: () => void) {
     this.crossfade = readCrossfade(number);
-    void readPlaylist(number).then((carts) => { this.carts = carts; this.changed(); });
+    this.name = readName(number);
+    onLibrary(() => void this.reload());
+    void this.reload();
     setInterval(() => void this.watch(), 200);
   }
   /** The slot at the gate, where a deck takes its cart from. */
@@ -39,33 +44,85 @@ export class Player {
     void this.context.resume();
     return this.context;
   }
-  async add(files: File[]): Promise<void> {
-    for (const file of files) {
-      if (this.carts.length >= SLOTS) { this.message = `THE CAROUSEL HOLDS ${SLOTS} CARTS`; break; }
-      const cart = { identifier: crypto.randomUUID(), name: file.name.replace(/\.[^.]+$/, ''), file, player: this.number };
-      await saveCart(cart);
-      this.carts.push(cart);
-    }
-    saveOrder(this.number, this.carts);
+  /** Reads the files and the slots again. A file that is gone leaves its slot. */
+  private async reload(): Promise<void> {
+    this.library = await readLibrary();
+    const found = readSlots(this.number).map((identifier) => this.library.find((cart) => cart.identifier === identifier)).filter((cart): cart is Cart => !!cart);
+    if (found.map((cart) => cart.identifier).join() !== this.carts.map((cart) => cart.identifier).join()) this.empty();
+    this.carts = found;
     this.changed();
   }
-  async remove(slot: number): Promise<void> {
-    const cart = this.carts[slot];
-    if (!cart) return;
-    this.stop();
+  /** Stops and takes the carts off the decks, before the slots change. */
+  private empty(): void {
+    this.running = false;
     SIDES.forEach((side) => this.unload(side));
-    await removeCart(cart.identifier);
-    this.carts.splice(slot, 1);
-    saveOrder(this.number, this.carts);
+  }
+  private keep(carts: Cart[]): void {
+    this.carts = carts;
+    saveSlots(this.number, carts.map((cart) => cart.identifier));
     this.changed();
+  }
+  /** Keeps new files, and puts each in the next free slot. */
+  async add(files: File[]): Promise<void> {
+    const carts = [...this.carts];
+    for (const file of files) {
+      const cart = { identifier: crypto.randomUUID(), name: file.name.replace(/\.[^.]+$/, ''), file };
+      await saveCart(cart);
+      if (carts.length < SLOTS) carts.push(cart);
+    }
+    this.keep(carts);
+    libraryChanged();
+  }
+  /** Puts a kept file in the next free slot. */
+  put(identifier: string): void {
+    const cart = this.library.find((candidate) => candidate.identifier === identifier);
+    if (!cart) return;
+    if (this.carts.length >= SLOTS) { this.message = `THE CAROUSEL HOLDS ${SLOTS} CARTS`; this.changed(); return; }
+    this.keep([...this.carts, cart]);
+  }
+  /** Takes the cart out of its slot. The file stays. */
+  takeOut(slot: number): void {
+    if (!this.carts[slot]) return;
+    this.empty();
+    this.keep(this.carts.filter((_, index) => index !== slot));
   }
   move(slot: number, step: number): void {
     const other = slot + step;
     if (!this.carts[slot] || !this.carts[other]) return;
-    this.stop();
-    SIDES.forEach((side) => this.unload(side));
-    [this.carts[slot], this.carts[other]] = [this.carts[other]!, this.carts[slot]!];
-    saveOrder(this.number, this.carts);
+    this.empty();
+    const carts = [...this.carts];
+    [carts[slot], carts[other]] = [carts[other]!, carts[slot]!];
+    this.keep(carts);
+  }
+  /** Removes the file from this browser, and so from each slot and saved playlist. */
+  async deleteFile(identifier: string): Promise<void> {
+    await removeCart(identifier);
+    writeSaved(Object.fromEntries(Object.entries(readSaved()).map(([name, identifiers]) => [name, identifiers.filter((other) => other !== identifier)])));
+    libraryChanged();
+  }
+  rename(name: string): void {
+    this.name = name.replace(/:/g, ' ').trim() || this.name;
+    saveName(this.number, this.name);
+    this.changed();
+  }
+  savePlaylist(): void {
+    writeSaved({ ...readSaved(), [this.name]: this.carts.map((cart) => cart.identifier) });
+    this.message = `SAVED ${this.name}`;
+    this.changed();
+  }
+  openPlaylist(name: string): void {
+    const identifiers = readSaved()[name];
+    if (!identifiers) return;
+    this.empty();
+    this.rename(name);
+    saveSlots(this.number, identifiers);
+    void this.reload();
+  }
+  deletePlaylist(): void {
+    const playlists = readSaved();
+    delete playlists[this.name];
+    writeSaved(playlists);
+    this.message = `DELETED ${this.name}`;
     this.changed();
   }
   setCrossfade(seconds: number): void {

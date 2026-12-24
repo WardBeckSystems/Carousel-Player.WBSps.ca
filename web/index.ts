@@ -1,7 +1,7 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
  * The CAROUSEL view: four carousels, each one module two wide, with the VU (volume unit) meters of its two decks, its
- * drum, its keys, and its playlist behind the PLAYLIST key.
+ * drum and its keys. The PLAYLIST key opens its card (card.ts): the files, the slots and the playlist name.
  *
  * Why: the user asked for it (user, 2026-12-24: "flanked by vu meters and srtart stop advance next start a start b load
  * a load b unload a unload", then "make it smakker and have 4 per bucket"). Used by: the XTM (Ward-Beck XTM console) in src/app.ts.
@@ -9,21 +9,19 @@
 import { installKnobDefs } from '../../src/modules/insert-rack';
 import { squareVuSvg, sqvuNeedle, moveDial } from '../../src/modules/square-vu';
 import { shownFrames } from '../../src/modules/visible-loop';
+import { boardSource, boardChanged, openBoardOf, type Held } from '../../src/modules/board-parts';
+import { cardHtml, escapeText, pushKey } from './card';
 import { Player, SIDES, type Side } from './player';
 import { drumSvg } from './drum';
 import { SLOTS, PLAYERS } from './store';
 import './carousel.css';
 
-const escapeText = (text: string): string => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-const pushKey = (action: string, text: string, lit = false): string => `<button type="button" class="wbs-key cr-key${lit ? ' active' : ''}" data-cr="${action}">${text}</button>`;
-
 /** One carousel: its player and its module in the rack. */
 class Carousel {
   private player: Player;
   private drawn = '';
-  private listed = false;
-  private element = document.createElement('div');
+  readonly element = document.createElement('div');
 
   constructor(bay: HTMLElement, private number: number) {
     this.element.className = 'ir-slot';
@@ -41,19 +39,37 @@ class Carousel {
     </section>`;
     bay.append(this.element);
     this.player = new Player(number, () => this.render());
-    this.element.addEventListener('click', (clickEvent) => {
-      const target = (clickEvent.target as HTMLElement).closest<HTMLElement>('[data-cr]');
-      if (target) this.press(target.dataset.cr!);
-    });
-    this.element.addEventListener('change', (changeEvent) => {
-      const input = changeEvent.target as HTMLInputElement;
-      if (input.matches('[data-cr-files]')) { void this.player.add([...input.files ?? []]); input.value = ''; }
-    });
+    this.element.addEventListener('click', (clickEvent) => this.clicked(clickEvent));
+    this.element.addEventListener('change', (changeEvent) => this.changedField(changeEvent));
     this.render();
   }
 
+  private clicked(clickEvent: Event): void {
+    const target = (clickEvent.target as HTMLElement).closest<HTMLElement>('[data-cr]');
+    if (target) this.press(target.dataset.cr!);
+  }
+  private changedField(changeEvent: Event): void {
+    const field = changeEvent.target as HTMLInputElement;
+    if (field.matches('[data-cr-files]')) { void this.player.add([...field.files ?? []]); field.value = ''; }
+    else if (field.matches('[data-cr-name]')) this.player.rename(field.value);
+  }
+  /** What the card behind this module shows and does. */
+  held(): Held {
+    return {
+      model: 'M749', copy: this.number,
+      open: async () => ({
+        parts: () => ({ circuit: cardHtml(this.player) }),
+        wire: (root) => {
+          root.addEventListener('click', (clickEvent) => this.clicked(clickEvent));
+          root.addEventListener('change', (changeEvent) => this.changedField(changeEvent));
+        },
+        levels: () => ({ online: true, in: null, out: SIDES.map((side) => this.player.volumeUnits(side) - 20), from: '', to: 'BROWSER' }),
+      }),
+    };
+  }
+
   private press(command: string): void {
-    const [action, argument] = command.split(':');
+    const action = command.split(':', 1)[0], argument = command.slice(action!.length + 1);
     const player = this.player, side = argument as Side, slot = Number(argument);
     if (action === 'start') void player.roll();
     else if (action === 'stop') player.stop();
@@ -62,11 +78,17 @@ class Carousel {
     else if (action === 'load') void player.load(side);
     else if (action === 'unload') player.unload(side);
     else if (action === 'play') player.start(side);
-    else if (action === 'list') { this.listed = !this.listed; this.drawn = ''; this.render(); }
+    else if (action === 'list') openBoardOf(this.element.querySelector<HTMLElement>('.cr-mod')!);
+    // (the file input stands on the module: the card is drawn again while the file window is open)
     else if (action === 'add') this.element.querySelector<HTMLInputElement>('[data-cr-files]')?.click();
-    else if (action === 'remove') void player.remove(slot);
+    else if (action === 'open') player.openPlaylist(argument);
+    else if (action === 'put') player.put(argument);
+    else if (action === 'delete') void player.deleteFile(argument);
+    else if (action === 'out') player.takeOut(slot);
     else if (action === 'up') player.move(slot, -1);
     else if (action === 'down') player.move(slot, 1);
+    else if (action === 'save') player.savePlaylist();
+    else if (action === 'forget') player.deletePlaylist();
     else if (action === 'fade') player.setCrossfade(player.crossfade + slot);
   }
 
@@ -79,18 +101,12 @@ class Carousel {
         <div class="cr-transport">${pushKey(`load:${side}`, `LOAD ${letter}`, !!deck.sound && !deck.source)}${pushKey(`play:${side}`, `START ${letter}`, !!deck.source)}${pushKey(`unload:${side}`, `UNLOAD ${letter}`)}</div>`;
     }
     const middle = this.element.querySelector<HTMLElement>('[data-cr-middle]')!;
-    if (this.listed) {
-      const rows = player.carts.map((cart, slot) => `<li><span>${slot + 1} ${escapeText(cart.name)}</span>${pushKey(`up:${slot}`, '▲')}${pushKey(`down:${slot}`, '▼')}${pushKey(`remove:${slot}`, '✕')}</li>`).join('');
-      middle.innerHTML = `<div class="cr-row">${pushKey('add', 'ADD WAVE FILES')}CROSS FADE ${pushKey('fade:-1', '−')}<span class="cr-screen">${player.crossfade} s</span>${pushKey('fade:1', '+')}</div>
-        <ol class="cr-list">${rows || `<li>ADD UP TO ${SLOTS} FILES</li>`}</ol>
-        <div class="cr-screen">${escapeText(player.message || `${player.carts.length} OF ${SLOTS} CARTS`)}</div>`;
-    } else {
-      // The drum is drawn again only for a changed playlist, so that its turn stays smooth.
-      const playlist = JSON.stringify(player.carts.map((cart) => cart.identifier));
-      if (playlist !== this.drawn || !middle.querySelector('.cr-drum')) { this.drawn = playlist; middle.innerHTML = drumSvg(player.carts); }
-      middle.querySelector<SVGGElement>('.cr-rotor')!.style.transform = `rotate(${(360 / SLOTS) * player.turn}deg)`;
-    }
-    this.element.querySelector('[data-cr-keys]')!.innerHTML = `${pushKey('start', 'START', player.running)}${pushKey('stop', 'STOP')}${pushKey('advance', 'ADVANCE')}${pushKey('next', 'NEXT')}${pushKey('list', 'PLAYLIST', this.listed)}`;
+    // The drum is drawn again only for changed slots, so that its turn stays smooth.
+    const slots = JSON.stringify(player.carts.map((cart) => cart.identifier));
+    if (slots !== this.drawn || !middle.querySelector('.cr-drum')) { this.drawn = slots; middle.innerHTML = drumSvg(player.carts); }
+    middle.querySelector<SVGGElement>('.cr-rotor')!.style.transform = `rotate(${(360 / SLOTS) * player.turn}deg)`;
+    this.element.querySelector('[data-cr-keys]')!.innerHTML = `${pushKey('start', 'START', player.running)}${pushKey('stop', 'STOP')}${pushKey('advance', 'ADVANCE')}${pushKey('next', 'NEXT')}${pushKey('list', 'PLAYLIST')}`;
+    boardChanged();
   }
 
   paint(): void {
@@ -111,6 +127,7 @@ export class CarouselView {
     installKnobDefs();
     this.element.innerHTML = '<div class="wbs-bay ir-bay cr-bay"></div>';
     const carousels = Array.from({ length: PLAYERS }, (_, index) => new Carousel(this.element.firstElementChild as HTMLElement, index + 1));
+    boardSource({ root: this.element, of: (moduleElement) => carousels.find((carousel) => carousel.element.contains(moduleElement))?.held() ?? null });
     shownFrames(this.element, () => carousels.forEach((carousel) => carousel.paint()));
     return this;
   }

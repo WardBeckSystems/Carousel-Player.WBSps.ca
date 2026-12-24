@@ -20,10 +20,21 @@
 .cr-name { font: 700 10px 'Helvetica Neue', Helvetica, Arial, sans-serif; fill: #16130f; }
 .cr-number { font: 800 12px 'Helvetica Neue', Helvetica, Arial, sans-serif; fill: #e6eaee; text-anchor: middle; }
 .cr-brand { font: 700 30px Georgia, serif; letter-spacing: 3px; fill: #7a1d16; text-anchor: middle; }
-.cr-row { display: flex; align-items: center; justify-content: center; gap: 6px; font: 800 10px 'Helvetica Neue', Helvetica, Arial, sans-serif; }
-.cr-row { flex-wrap: wrap; }
-.cr-row .cr-key { padding: 0 6px; }
-.cr-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; font: 600 11px/1.4 ui-monospace, monospace; }
-.cr-list li { display: flex; align-items: center; gap: 3px; }
-.cr-list li span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.cr-list .cr-key { min-height: 18px; height: 18px; width: 20px; padding: 0; }
+.cr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 800 12px 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+/* the card behind the module: the files and the slots in the place of the signal path */
+.pcb-circuit:has(.cr-board) .pcb-path { display: none; }
+.pcb-circuit .pcb-own:has(.cr-board) { flex: 1 1 auto; }
+.cr-board { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.cr-board .cr-key { height: 24px; min-height: 24px; padding: 0 7px; }
+.cr-board input[type="text"] { height: 24px; border: 1px solid currentColor; border-radius: 2px; background: #0a0606; color: #fff; font: 700 12px ui-monospace, monospace; padding: 0 5px; }
+.cr-columns { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; }
+.cr-files, .cr-slots { min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.cr-list { flex: 1 1 0; min-height: 0; overflow: auto; margin: 0; padding: 0; list-style: none; font: 600 12px/1.4 ui-monospace, monospace; }
+.cr-list li { display: flex; align-items: center; gap: 3px; min-height: 26px; }
+.cr-slots li { min-height: 0; }
+.cr-board .cr-slots .cr-key { height: calc(100% - 2px); max-height: 24px; min-height: 0; }
+.cr-list li span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cr-slots .cr-list { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(12, minmax(0, 1fr)); overflow: hidden; grid-auto-flow: column; column-gap: 12px; }
+.cr-slots li b { width: 20px; text-align: right; }
+.cr-slots li.on { color: #ff3b2f; }
+.cr-slots .cr-key { width: 24px; padding: 0; }
