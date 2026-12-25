@@ -1,9 +1,187 @@
 # Carousel Player
 
+<!-- made:top -->
+| Module | What it does | Live module | Archive document | Core code |
+|---|---|---|---|---|
+| **M749 Carousel Player** | THE OVERNIGHT PLAYER | [#carousel](https://xtm.wbsps.ca/#carousel) | new module | [web](https://github.com/WardBeckSystems/Carousel-Player.WBSps.ca/tree/main/web) |
+<!-- /made:top -->
+
 The overnight player of the [Ward-Beck XTM console](https://xtm.wbsps.ca): four 24 cart carousels, each with two decks, their VU (Volume Unit) meters and a playlist, with cross fades.
 
+- The XTM shows it under **PLAYOUT → CAROUSEL**.
 - Push **PLAYLIST**: the card shows the files, the 24 slots and the playlist name. They stay in your browser.
 - **START** plays the carts in turn and cross fades between decks A and B.
-- The sound plays on this computer's browser output.
+- The sound plays on this computer's browser output. The Audio Tap is not necessary.
 
 This repository is a submodule of the XTM; it builds there.
+
+## How to use
+
+<!-- made:use -->
+Open the XTM at [#carousel](https://xtm.wbsps.ca/#carousel).
+
+1. PUSH PLAYLIST, then pick your files.
+2. WATCH the drum when the card closes.
+3. PUSH START to play the carts.
+4. PUSH NEXT to cross fade now.
+5. PUSH STOP to end.
+6. LISTEN. The playing cart goes silent.
+<!-- /made:use -->
+
+## Controls
+
+Each of the four carousels has these keys on its face:
+
+| Control | What it does |
+|---|---|
+| LOAD A, LOAD B | Loads the cart at the gate (3 o'clock on the drum) on the deck. It does nothing while the deck plays. |
+| START A, START B | Plays the loaded deck. |
+| UNLOAD A, UNLOAD B | Stops the deck and removes its cart. |
+| START | Starts the rotation: the cart at the gate plays on deck A, and the next carts follow. |
+| STOP | Stops the rotation and removes the carts that play. |
+| ADVANCE | Turns the drum one slot. |
+| NEXT | Cross fades now from the deck that plays to the next cart on the other deck. |
+| PLAYLIST | Opens the card. |
+
+Each deck has a VU (Volume Unit) meter, the name of its cart and the time that remains. 0 VU is −20 dBFS.
+
+The card (**PLAYLIST**, or hold the model number M749) has these controls:
+
+| Control | What it does |
+|---|---|
+| PLAYLIST NAME | The name of the playlist (max. 32 characters). |
+| SAVE, DELETE PLAYLIST | Saves or deletes the playlist under this name. |
+| SAVED | A key for each saved playlist. Push it to put that playlist in the slots. |
+| CROSS FADE − / + | The cross fade time: 0 … 12 s, in steps of 1 s (default 4 s). |
+| ADD WAVE FILES | Adds audio files that the browser can read. Each file goes to the next free slot. |
+| PUT | Puts a file in the next free slot. |
+| DELETE | Removes a file from this browser, and from the slots and saved playlists. |
+| ▲ ▼ ✕ | Moves a cart up or down, or removes it from its slot. |
+
+A change to the slots stops the rotation and removes the carts from the decks.
+
+## Ins and outs
+
+<!-- made:io -->
+In: data only, no audio; out: audio.
+
+It runs in the page of the XTM: no engine in the Audio Tap, so no MXL flow of its own.
+<!-- /made:io -->
+
+## Hooks and handles
+
+<!-- made:hooks -->
+### Face
+
+| Export | File | What it is |
+|---|---|---|
+| `const escapeText` | [web/card.ts](web/card.ts) | – |
+| `const pushKey` | [web/card.ts](web/card.ts) | – |
+| `cardHtml(player)` | [web/card.ts](web/card.ts) | – |
+| `drumSvg(carts)` | [web/drum.ts](web/drum.ts) | Gives the drum. |
+| `class CarouselView` | [web/index.ts](web/index.ts) | – |
+| `const SIDES` | [web/player.ts](web/player.ts) | – |
+| `class Player` | [web/player.ts](web/player.ts) | – |
+| `const SLOTS` | [web/store.ts](web/store.ts) | The number of carts the carousel holds. |
+| `const PLAYERS` | [web/store.ts](web/store.ts) | The number of carousels in the bucket. |
+| `readLibrary()` | [web/store.ts](web/store.ts) | Gives the files, by name. |
+| `const saveCart` | [web/store.ts](web/store.ts) | – |
+| `const removeCart` | [web/store.ts](web/store.ts) | – |
+| `const onLibrary` | [web/store.ts](web/store.ts) | Tells each carousel when the files change. |
+| `const libraryChanged` | [web/store.ts](web/store.ts) | – |
+| `const readSlots` | [web/store.ts](web/store.ts) | The files in the slots of one carousel, slot 1 first. |
+| `const saveSlots` | [web/store.ts](web/store.ts) | – |
+| `const readName` | [web/store.ts](web/store.ts) | – |
+| `const saveName` | [web/store.ts](web/store.ts) | – |
+| `const readSaved` | [web/store.ts](web/store.ts) | – |
+| `const writeSaved` | [web/store.ts](web/store.ts) | – |
+| `const readCrossfade` | [web/store.ts](web/store.ts) | – |
+| `const saveCrossfade` | [web/store.ts](web/store.ts) | – |
+
+`data-*` handles (the code looks for them): `data-cr-deck`, `data-cr-files`, `data-cr-keys`, `data-cr-middle`, `data-cr-time`, `data-cr-vu`, `data-rack-units`.
+
+`data-*` marks (the face writes them; the XTM's shell or CSS reads them): `data-cr`, `data-cr-name`, `data-cr-slot`.
+<!-- /made:hooks -->
+
+## Build with it
+
+<!-- made:build -->
+Build and test:
+
+```sh
+# the face, in the XTM
+git clone --recurse-submodules https://github.com/WardBeckSystems/XTM.WBSps.ca && cd XTM.WBSps.ca
+npm install && npx vite
+```
+<!-- /made:build -->
+
+## Reuse it
+
+<!-- made:reuse -->
+- **As a face**: the XTM mounts this repo as `Carousel-Player.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
+
+  ```ts
+  mountLazy(document.getElementById('carouselStage'), () => import('../Carousel-Player.WBSps.ca/web'), (loaded, element) => new loaded.CarouselView(element).build());
+  ```
+- **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
+<!-- /made:reuse -->
+
+## Test
+
+<!-- made:test -->
+The tests and the procedure by hand: [TEST.md](TEST.md).
+<!-- /made:test -->
+
+[TEST.md](TEST.md) gives the procedure by hand.
+
+## Storage
+
+The browser keeps all data. The data does not go to another computer.
+
+| Data | Where |
+|---|---|
+| Audio files (all four carousels use them) | IndexedDB `wbs-carousel`, store `carts` |
+| Slots, playlist name, cross fade time (one for each carousel) | `localStorage` keys `xtm.carousel.order.v1.<n>`, `xtm.carousel.name.v1.<n>`, `xtm.carousel.crossfade.v1.<n>` |
+| Saved playlists | `localStorage` key `xtm.carousel.saved.v1` |
+
+This module has no HTTP API (Application Programming Interface).
+
+## Install
+
+The face is part of the XTM. At [xtm.wbsps.ca](https://xtm.wbsps.ca) you install nothing.
+To make a local build, run these commands in a clone of the XTM with its submodules:
+
+```sh
+npm install
+npm run build
+npm run preview
+```
+
+To publish a change:
+
+1. Commit the change in this repository.
+2. Move the submodule pointer in the XTM.
+3. The owner of the site runs `deploy.sh` in the XTM.
+
+## MIDI 2.0
+
+MIDI (Musical Instrument Digital Interface) 2.0 profile: [midi/README.md](midi/README.md) and
+[midi/profile.json](midi/profile.json). The profile is a **draft**. The module has no Tap plugin. Thus it is not a
+MIDI 2.0 device at this time. `tools/midi2_profiles.py` in the WBSps.ca workspace writes the two files. Do not edit
+them by hand.
+
+## Files
+
+| File | Job |
+|---|---|
+| `web/index.ts` | The four carousel modules and their keys |
+| `web/player.ts` | The two decks, the rotation and the cross fade |
+| `web/card.ts` | The PLAYLIST card |
+| `web/drum.ts` | The drawing of the drum |
+| `web/store.ts` | The data that the browser keeps |
+| `web/carousel.css` | The styles of the face |
+| `module.json` | The card of the module, for its board and its README |
+
+## Licence
+
+Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
