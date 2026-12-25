@@ -8,7 +8,7 @@
  */
 import { installKnobDefs } from '../../src/modules/insert-rack';
 import { squareVuSvg, sqvuNeedle, moveDial } from '../../src/modules/square-vu';
-import { shownFrames } from '../../src/modules/visible-loop';
+import { shownFrames, onShown } from '../../src/modules/visible-loop';
 import { boardSource, boardChanged, openBoardOf, type Held } from '../../src/modules/board-parts';
 import { cardHtml, escapeText, pushKey } from './card';
 import { Player, SIDES, type Side } from './player';
@@ -18,6 +18,9 @@ import './carousel.css';
 
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 /** One carousel: its player and its module in the rack. */
+/** The time between two steps of the drum as it comes home. */
+const STEP_MILLISECONDS = 400;
+
 class Carousel {
   private player: Player;
   private drawn = '';
@@ -92,6 +95,25 @@ class Carousel {
     else if (action === 'fade') player.setCrossfade(player.crossfade + slot);
   }
 
+  /* The slots the drum still stands short of its place. Why: on the first load the drum starts five back and steps
+   * home (user, 2026-12-25: "these should start 5 positions back from 0 when loading for the first time then animate
+   * 5 steps on load"). Only the drawing turns: the slot at the gate is the player's. */
+  private stepsBehind = 5;
+
+  private turnDrum(): void {
+    const rotor = this.element.querySelector<SVGGElement>('.cr-rotor');
+    if (rotor) rotor.style.transform = `rotate(${(360 / SLOTS) * (this.player.turn - this.stepsBehind)}deg)`;
+  }
+
+  /** Steps the drum home, one slot at a time. Called one time, when the carousel first shows. */
+  stepHome(): void {
+    const timer = window.setInterval(() => {
+      this.stepsBehind -= 1;
+      this.turnDrum();
+      if (!this.stepsBehind) window.clearInterval(timer);
+    }, STEP_MILLISECONDS);
+  }
+
   private render(): void {
     const player = this.player;
     for (const side of SIDES) {
@@ -104,7 +126,7 @@ class Carousel {
     // The drum is drawn again only for changed slots, so that its turn stays smooth.
     const slots = JSON.stringify(player.carts.map((cart) => cart.identifier));
     if (slots !== this.drawn || !middle.querySelector('.cr-drum')) { this.drawn = slots; middle.innerHTML = drumSvg(player.carts); }
-    middle.querySelector<SVGGElement>('.cr-rotor')!.style.transform = `rotate(${(360 / SLOTS) * player.turn}deg)`;
+    this.turnDrum();
     this.element.querySelector('[data-cr-keys]')!.innerHTML = `${pushKey('start', 'START', player.running)}${pushKey('stop', 'STOP')}${pushKey('advance', 'ADVANCE')}${pushKey('next', 'NEXT')}${pushKey('list', 'PLAYLIST')}`;
     boardChanged();
   }
@@ -129,6 +151,12 @@ export class CarouselView {
     const carousels = Array.from({ length: PLAYERS }, (_, index) => new Carousel(this.element.firstElementChild as HTMLElement, index + 1));
     boardSource({ root: this.element, of: (moduleElement) => carousels.find((carousel) => carousel.element.contains(moduleElement))?.held() ?? null });
     shownFrames(this.element, () => carousels.forEach((carousel) => carousel.paint()));
+    let stepped = false;
+    onShown(this.element, (shown) => {
+      if (!shown || stepped) return;
+      stepped = true;
+      carousels.forEach((carousel) => carousel.stepHome());
+    });
     return this;
   }
 }
