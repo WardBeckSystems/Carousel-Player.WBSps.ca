@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "interfaceVersion": 1,
+  "path": "Carousel-Player.WBSps.ca",
+  "shell": {
+    "repository": "https://github.com/WardBeckSystems/XTM.WBSps.ca.git",
+    "commit": "a9f051b65b3c317d087279e534c4ec13c90a34f0"
+  },
+  "takes": {
+    "shell": [
+      "src/core/tap-base",
+      "src/modules/board-parts",
+      "src/modules/insert-rack",
+      "src/modules/masking-tape",
+      "src/modules/sample-library",
+      "src/modules/square-vu",
+      "src/modules/tab-uplink",
+      "src/modules/visible-loop"
+    ],
+    "otherModules": [],
+    "packages": [],
+    "audioTapWorkspace": [],
+    "gitCrates": [],
+    "outside": []
+  },
+  "selfContained": false,
+  "notYet": [
+    "has no tests (test/module-test.json)"
+  ]
+}
