@@ -1,0 +1,41 @@
+{
+ "format": 1,
+ "units": {
+  "tests": {
+   "format": 1,
+   "unit": "tests",
+   "status": "skipped",
+   "why": "no test/module-test.json: this module is not tested",
+   "date": "2026-12-26T13:37:29Z",
+   "fingerprint": "78cd8bd0dde02c3d4f2032df6b99c9b2fcf1dea44aa8cef85d867a1f06552b8c",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "20080a558dfc6915cf0bcf12e5eec420696c165f",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "2c6bd1c9b912"
+  }
+ },
+ "sets": {
+  "2c6bd1c9b912": [
+   "Carousel-Player.WBSps.ca/LICENSE",
+   "Carousel-Player.WBSps.ca/NOTICE",
+   "Carousel-Player.WBSps.ca/README.md",
+   "Carousel-Player.WBSps.ca/TEST.md",
+   "Carousel-Player.WBSps.ca/midi/README.md",
+   "Carousel-Player.WBSps.ca/midi/profile.json",
+   "Carousel-Player.WBSps.ca/module-interface.json",
+   "Carousel-Player.WBSps.ca/module.json",
+   "Carousel-Player.WBSps.ca/test/run.mjs",
+   "Carousel-Player.WBSps.ca/web/card.ts",
+   "Carousel-Player.WBSps.ca/web/carousel.css",
+   "Carousel-Player.WBSps.ca/web/decoded.ts",
+   "Carousel-Player.WBSps.ca/web/drum.ts",
+   "Carousel-Player.WBSps.ca/web/index.ts",
+   "Carousel-Player.WBSps.ca/web/player.ts",
+   "Carousel-Player.WBSps.ca/web/store.ts"
+  ]
+ }
+}
