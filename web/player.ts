@@ -5,7 +5,11 @@
  * Why: the user asked for it (user, 2026-12-24: "a loaded up rotation of wave files that play with cross fades --- the
  * overnight DJ"). The sound plays in this browser. Used by: index.ts.
  */
-import { SLOTS, readLibrary, saveCart, removeCart, onLibrary, libraryChanged, readSlots, saveSlots, readName, saveName, readSaved, writeSaved, readCrossfade, saveCrossfade, type Cart } from './store';
+import { SLOTS, readLibrary, saveCart, removeCart, onLibrary, libraryChanged, readSlots, saveSlots, readName, saveName, readSaved, writeSaved, readCrossfade, saveCrossfade, readStocked, saveStocked, readSpeaker, saveSpeaker, type Cart } from './store';
+import { isSample, onSamples, sampleFile, sampleList, sampleName } from '../../src/modules/sample-library';
+import { TabUplink } from '../../src/modules/tab-uplink';
+import { tapBase } from '../../src/core/tap-base';
+import { decodeCart } from './decoded';
 
 export type Side = 'a' | 'b';
 export const SIDES: Side[] = ['a', 'b'];
@@ -27,12 +31,29 @@ export class Player {
   running = false;
   crossfade: number;
   message = '';
+  /** True when this carousel sounds on the speakers of this computer. */
+  speaker: boolean;
   private context: AudioContext | null = null;
+  /** The sum of the two decks: to the speakers (when `speaker`), and to the feed of the Audio Tap. */
+  private bus: GainNode | null = null;
+  private feed: MediaStreamAudioDestinationNode | null = null;
+  private uplink: TabUplink;
   private samples = new Float32Array(2048);
   constructor(readonly number: number, private changed: () => void) {
     this.crossfade = readCrossfade(number);
     this.name = readName(number);
+    this.speaker = readSpeaker(number);
+    this.uplink = new TabUplink(tapBase, `/api/ingest/carousel-${number}`);
     onLibrary(() => void this.reload());
+    // a new list of samples: stock the free slots, then draw the names again
+    let listed = 0;
+    onSamples(() => {
+      if (sampleList().length === listed) return;
+      listed = sampleList().length;
+      this.stock();
+      void this.reload();
+    });
+    this.stock();
     void this.reload();
     setInterval(() => void this.watch(), 200);
   }
@@ -40,15 +61,52 @@ export class Player {
   get gate(): number { return ((this.turn % SLOTS) + SLOTS) % SLOTS; }
 
   private audio(): AudioContext {
-    this.context ??= new AudioContext();
+    if (!this.context) {
+      this.context = new AudioContext();
+      this.bus = this.context.createGain();
+      this.feed = this.context.createMediaStreamDestination();
+      this.bus.connect(this.feed);
+      if (this.speaker) this.bus.connect(this.context.destination);
+    }
     void this.context.resume();
     return this.context;
   }
-  /** Reads the files and the slots again. A file that is gone leaves its slot. */
+  /** SPEAKER: the only way from this carousel to the sound card of this computer. */
+  toggleSpeaker(): void {
+    this.speaker = !this.speaker;
+    saveSpeaker(this.number, this.speaker);
+    if (this.bus && this.context) {
+      if (this.speaker) this.bus.connect(this.context.destination);
+      else this.bus.disconnect(this.context.destination);
+    }
+    this.changed();
+  }
+  /** Sends this carousel to its ingest of the Audio Tap (the flow wbs-flow-carousel-<n>, for the router), when a Tap takes it. */
+  private async send(): Promise<void> {
+    if (this.uplink.sending || !this.feed) return;
+    try {
+      if ((await fetch(`${tapBase()}/api/ingest/carousel-${this.number}`, { cache: 'no-store' })).ok && this.feed) this.uplink.sync(this.feed.stream);
+    } catch { /* no Audio Tap: the carousel plays in this page only */ }
+  }
+  /**
+   * Puts the sample tracks in the free slots, one time. The four carousels start six tracks apart, so each holds every
+   * track and they do not play the same one. A cart of the user stays in its slot.
+   */
+  private stock(): void {
+    const samples = sampleList();
+    if (!samples.length || readStocked(this.number)) return;
+    const identifiers = readSlots(this.number);
+    for (let slot = identifiers.length; slot < SLOTS; slot++) identifiers.push(samples[((this.number - 1) * 6 + slot) % samples.length]!.identifier);
+    saveSlots(this.number, identifiers);
+    saveStocked(this.number);
+  }
+  /** Reads the files and the slots again. A file that is gone leaves its slot; a sample track keeps its slot. */
   private async reload(): Promise<void> {
-    this.library = await readLibrary();
-    const found = readSlots(this.number).map((identifier) => this.library.find((cart) => cart.identifier === identifier)).filter((cart): cart is Cart => !!cart);
-    if (found.map((cart) => cart.identifier).join() !== this.carts.map((cart) => cart.identifier).join()) this.empty();
+    const kept = await readLibrary();
+    this.library = [...kept, ...sampleList().map((sample) => ({ identifier: sample.identifier, name: sample.name }))];
+    const found = readSlots(this.number).map((identifier) => this.library.find((cart) => cart.identifier === identifier) ?? (isSample(identifier) ? { identifier, name: sampleName(identifier) } : undefined)).filter((cart): cart is Cart => !!cart);
+    // carts put after the ones that are there do not move a cart on a deck
+    if (this.carts.some((cart, slot) => found[slot]?.identifier !== cart.identifier)) this.empty();
     this.carts = found;
     this.changed();
   }
@@ -135,12 +193,25 @@ export class Player {
   /** Turns the drum forward to `slot`. */
   private turnTo(slot: number): void { this.turn += (slot - this.gate + SLOTS) % SLOTS; }
 
+  /** Gives the decoded sound of a cart. A cart that two carousels hold is decoded one time. */
+  private decode(cart: Cart): Promise<AudioBuffer> {
+    return decodeCart(cart.identifier, async () => cart.file ?? sampleFile(cart.identifier));
+  }
+  /** Decodes the cart at the gate and the one after it, so that LOAD and the next cross fade have no wait. */
+  ready(): void {
+    for (const step of [0, 1]) {
+      const cart = this.carts[(this.gate + step) % SLOTS];
+      if (cart) void this.decode(cart).catch(() => {});
+    }
+  }
+
   async load(side: Side): Promise<boolean> {
     const deck = this.decks[side], cart = this.carts[this.gate], slot = this.gate;
     if (deck.source) return false;
     if (!cart) { this.message = `SLOT ${slot + 1} IS EMPTY`; this.changed(); return false; }
     try {
-      deck.sound = await this.audio().decodeAudioData(await cart.file.arrayBuffer());
+      this.audio();
+      deck.sound = await this.decode(cart);
     } catch {
       this.message = `CANNOT PLAY ${cart.name}`; this.changed(); return false;
     }
@@ -152,6 +223,7 @@ export class Player {
   unload(side: Side): void {
     this.fadeOut(side, 0);
     this.decks[side] = emptyDeck();
+    if (!this.running && !SIDES.some((other) => this.decks[other].source)) this.uplink.sync(null);
     this.changed();
   }
   start(side: Side, fadeSeconds = 0): void {
@@ -161,7 +233,8 @@ export class Player {
     source.buffer = deck.sound;
     gain.gain.setValueAtTime(fadeSeconds ? 0 : 1, context.currentTime);
     gain.gain.linearRampToValueAtTime(1, context.currentTime + fadeSeconds);
-    source.connect(gain).connect(analyser).connect(context.destination);
+    source.connect(gain).connect(analyser).connect(this.bus!);
+    void this.send();
     Object.assign(deck, { source, gain, analyser, startedAt: context.currentTime, handedOver: false });
     source.onended = () => { if (this.decks[side].source === source) this.unload(side); };
     source.start();
@@ -188,6 +261,7 @@ export class Player {
   stop(): void {
     this.running = false;
     SIDES.forEach((side) => { if (this.decks[side].source) this.unload(side); });
+    this.uplink.sync(null);
     this.changed();
   }
   /** Cross fades now from the playing deck to the next cart on the other deck. */

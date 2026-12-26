@@ -10,8 +10,8 @@
 export const SLOTS = 24;
 /** The number of carousels in the bucket. */
 export const PLAYERS = 4;
-/** One cart: a sound file with its name. */
-export interface Cart { identifier: string; name: string; file: Blob }
+/** One cart: a sound file with its name. A sample track has no `file` here: the sample library of the shell holds it. */
+export interface Cart { identifier: string; name: string; file?: Blob }
 const orderKey = (player: number) => `xtm.carousel.order.v1.${player}`, fadeKey = (player: number) => `xtm.carousel.crossfade.v1.${player}`;
 const nameKey = (player: number) => `xtm.carousel.name.v1.${player}`, SAVED_KEY = 'xtm.carousel.saved.v1';
 
@@ -42,6 +42,14 @@ const listeners = new Set<() => void>();
 /** Tells each carousel when the files change. */
 export const onLibrary = (listener: () => void): void => { listeners.add(listener); };
 export const libraryChanged = (): void => listeners.forEach((listener) => listener());
+
+const stockKey = (player: number) => `xtm.carousel.stocked.v1.${player}`, speakerKey = (player: number) => `xtm.carousel.speaker.v1.${player}`;
+/** True when the sample tracks were put in the free slots of this carousel one time. */
+export const readStocked = (player: number): boolean => localStorage.getItem(stockKey(player)) !== null;
+export const saveStocked = (player: number): void => { localStorage.setItem(stockKey(player), '1'); };
+/** True when this carousel sounds on the speakers of this computer: at the start, carousel 1 only. */
+export const readSpeaker = (player: number): boolean => (localStorage.getItem(speakerKey(player)) ?? (player === 1 ? '1' : '0')) === '1';
+export const saveSpeaker = (player: number, on: boolean): void => { localStorage.setItem(speakerKey(player), on ? '1' : '0'); };
 
 /** The files in the slots of one carousel, slot 1 first. */
 export const readSlots = (player: number): string[] => JSON.parse(localStorage.getItem(orderKey(player)) || '[]');

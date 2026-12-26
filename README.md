@@ -28,6 +28,14 @@ Open the XTM at [#carousel](https://xtm.wbsps.ca/#carousel).
 6. LISTEN. The playing cart goes silent.
 <!-- /made:use -->
 
+**Sample tracks.** When the carousels first show, the sample tracks of
+[Ward-Beck-AI-SHLOCK-jingles](https://github.com/WardBeckSystems/Ward-Beck-AI-SHLOCK-jingles) come into memory and fill the
+free slots one time. A cart that you loaded stays. Each cart has a piece of tape with its name. Carousel 1 starts at
+track 1, carousel 2 at track 7, carousel 3 at track 13, carousel 4 at track 1.
+
+**SPEAKER** sends a carousel to the speakers of this computer. At the start only carousel 1 has it on. A Tap with the
+ingests `carousel-1` to `carousel-4` also gets the sound of each carousel while it plays.
+
 ## Controls
 
 Each of the four carousels has these keys on its face:
@@ -143,6 +151,8 @@ The browser keeps all data. The data does not go to another computer.
 | Audio files (all four carousels use them) | IndexedDB `wbs-carousel`, store `carts` |
 | Slots, playlist name, cross fade time (one for each carousel) | `localStorage` keys `xtm.carousel.order.v1.<n>`, `xtm.carousel.name.v1.<n>`, `xtm.carousel.crossfade.v1.<n>` |
 | Saved playlists | `localStorage` key `xtm.carousel.saved.v1` |
+| Sample tracks filled one time, SPEAKER (one for each carousel) | `localStorage` keys `xtm.carousel.stocked.v1.<n>`, `xtm.carousel.speaker.v1.<n>` |
+| Sample tracks | in memory only (the address list is `samples/tracks.json` of the site, then the published list) |
 
 This module has no HTTP API (Application Programming Interface).
 

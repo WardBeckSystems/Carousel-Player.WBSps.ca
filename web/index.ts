@@ -14,6 +14,8 @@ import { cardHtml, escapeText, pushKey } from './card';
 import { Player, SIDES, type Side } from './player';
 import { drumSvg } from './drum';
 import { SLOTS, PLAYERS } from './store';
+import { loadSamples, onSamples, sampleStatus } from '../../src/modules/sample-library';
+import { maskingTape } from '../../src/modules/masking-tape';
 import './carousel.css';
 
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -34,6 +36,7 @@ class Carousel {
       <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M749</span></div>
       <div class="wbs-mod-grp cr-body">
         <div class="cr-decks">${SIDES.map((side) => `<div class="cr-deck"><div class="cr-vu" data-cr-vu="${side}">${squareVuSvg(sqvuNeedle(), 'crop')}</div><div data-cr-deck="${side}"></div></div>`).join('')}</div>
+        <div class="cr-screen cr-samples" data-cr-samples role="status" hidden></div>
         <div class="cr-middle" data-cr-middle></div>
         <input type="file" data-cr-files accept="audio/*,.wav" multiple hidden>
         <div class="cr-keys" data-cr-keys></div>
@@ -76,6 +79,7 @@ class Carousel {
     const player = this.player, side = argument as Side, slot = Number(argument);
     if (action === 'start') void player.roll();
     else if (action === 'stop') player.stop();
+    else if (action === 'speaker') player.toggleSpeaker();
     else if (action === 'advance') player.advance();
     else if (action === 'next') void player.next();
     else if (action === 'load') void player.load(side);
@@ -100,6 +104,22 @@ class Carousel {
    * 5 steps on load"). Only the drawing turns: the slot at the gate is the player's. */
   private stepsBehind = 5;
 
+  /** True when the view was on screen one time: then the carousel may decode carts. */
+  private shown = false;
+  /** The sample tracks are wanted now: the view is on screen. */
+  show(): void {
+    this.shown = true;
+    this.player.ready();
+  }
+  /** The loading state of the sample tracks, or why they are not there. Hidden when all are in memory. */
+  showSamples(): void {
+    const status = sampleStatus(), line = this.element.querySelector<HTMLElement>('[data-cr-samples]')!;
+    line.hidden = status.state === 'idle' || status.state === 'ready';
+    const text = status.state === 'loading' ? `LOADING SAMPLE TRACKS ${status.loaded}/${status.total || '…'}` : status.message;
+    if (line.textContent !== text) line.textContent = text;
+    line.title = text;
+  }
+
   private turnDrum(): void {
     const rotor = this.element.querySelector<SVGGElement>('.cr-rotor');
     if (rotor) rotor.style.transform = `rotate(${(360 / SLOTS) * (this.player.turn - this.stepsBehind)}deg)`;
@@ -120,6 +140,7 @@ class Carousel {
       const deck = player.decks[side], letter = side.toUpperCase();
       const name = deck.slot === null ? 'NO CART' : player.carts[deck.slot]?.name ?? '';
       this.element.querySelector(`[data-cr-deck="${side}"]`)!.innerHTML = `<div class="cr-screen"><span>${escapeText(name)}</span><b data-cr-time="${side}">${clock(player.remaining(side))}</b></div>
+        <div class="cr-label">${deck.slot === null ? '' : maskingTape(null, '', name, { seed: player.carts[deck.slot]?.identifier ?? name })}</div>
         <div class="cr-transport">${pushKey(`load:${side}`, `LOAD ${letter}`, !!deck.sound && !deck.source)}${pushKey(`play:${side}`, `START ${letter}`, !!deck.source)}${pushKey(`unload:${side}`, `UNLOAD ${letter}`)}</div>`;
     }
     const middle = this.element.querySelector<HTMLElement>('[data-cr-middle]')!;
@@ -127,7 +148,9 @@ class Carousel {
     const slots = JSON.stringify(player.carts.map((cart) => cart.identifier));
     if (slots !== this.drawn || !middle.querySelector('.cr-drum')) { this.drawn = slots; middle.innerHTML = drumSvg(player.carts); }
     this.turnDrum();
-    this.element.querySelector('[data-cr-keys]')!.innerHTML = `${pushKey('start', 'START', player.running)}${pushKey('stop', 'STOP')}${pushKey('advance', 'ADVANCE')}${pushKey('next', 'NEXT')}${pushKey('list', 'PLAYLIST')}`;
+    this.showSamples();
+    if (this.shown) player.ready();
+    this.element.querySelector('[data-cr-keys]')!.innerHTML = `${pushKey('start', 'START', player.running)}${pushKey('stop', 'STOP')}${pushKey('advance', 'ADVANCE')}${pushKey('next', 'NEXT')}${pushKey('list', 'PLAYLIST')}${pushKey('speaker', 'SPEAKER', player.speaker)}`;
     boardChanged();
   }
 
@@ -152,8 +175,12 @@ export class CarouselView {
     boardSource({ root: this.element, of: (moduleElement) => carousels.find((carousel) => carousel.element.contains(moduleElement))?.held() ?? null });
     shownFrames(this.element, () => carousels.forEach((carousel) => carousel.paint()));
     let stepped = false;
+    onSamples(() => carousels.forEach((carousel) => carousel.showSamples()));
     onShown(this.element, (shown) => {
-      if (!shown || stepped) return;
+      if (!shown) return;
+      // the sample tracks come when the carts are on screen; a track that did not come is tried again at each showing
+      void loadSamples().then(() => carousels.forEach((carousel) => carousel.show()));
+      if (stepped) return;
       stepped = true;
       carousels.forEach((carousel) => carousel.stepHome());
     });

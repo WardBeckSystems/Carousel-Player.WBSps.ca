@@ -10,14 +10,19 @@
 .cr-key { min-height: 24px; }
 .cr-transport .cr-key, .cr-keys .cr-key { min-width: 0; padding: 0 1px; font-size: 8px; }
 .cr-middle { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
-.cr-keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.cr-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
 .cr-drum { flex: 1 1 0; min-height: 0; width: 100%; }
 .cr-rotor { transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1); }
 .cr-plate { fill: #101113; stroke: #c7cbc4; stroke-width: 6; }
 .cr-tray { fill: #1d1f21; stroke: #55595e; stroke-width: 1.5; }
 .cr-ring { fill: #17191b; stroke: #e6eaee; stroke-width: 6; stroke-dasharray: 4 32.6; }
 .cr-gate { fill: none; stroke: #ffb020; stroke-width: 6; }
-.cr-name { font: 700 10px 'Helvetica Neue', Helvetica, Arial, sans-serif; fill: #16130f; }
+/* the masking tape on a cart of the drum, and on a loaded deck (src/modules/masking-tape.ts) */
+.cr-name { overflow: visible; }
+.cr-tape { width: 100%; height: 100%; font-size: 10px; }
+.cr-label { height: 24px; display: flex; }
+.cr-label .mtape { flex: 1; font-size: 10px; }
+.cr-samples { white-space: normal; color: #ffb020; }
 .cr-number { font: 800 12px 'Helvetica Neue', Helvetica, Arial, sans-serif; fill: #e6eaee; text-anchor: middle; }
 .cr-brand { font: 700 30px Georgia, serif; letter-spacing: 3px; fill: #7a1d16; text-anchor: middle; }
 .cr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 800 12px 'Helvetica Neue', Helvetica, Arial, sans-serif; }
