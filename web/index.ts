@@ -10,13 +10,14 @@ import { installKnobDefs } from '../../src/modules/insert-rack';
 import { squareVuSvg, sqvuNeedle, moveDial } from '../../src/modules/square-vu';
 import { shownFrames, onShown } from '../../src/modules/visible-loop';
 import { boardSource, boardChanged, openBoardOf, type Held } from '../../src/modules/board-parts';
-import { cardHtml, escapeText, pushKey } from './card';
+import { cardHtml, pushKey } from './card';
 import { Player, SIDES, type Side } from './player';
 import { drumSvg } from './drum';
 import { SLOTS, PLAYERS } from './store';
 import { loadSamples, onSamples, sampleStatus } from '../../src/modules/sample-library';
 import { maskingTape } from '../../src/modules/masking-tape';
 import './carousel.css';
+import { escapeMarkup } from '../../src/core/escape-markup';
 
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 /** One carousel: its player and its module in the rack. */
@@ -139,7 +140,7 @@ class Carousel {
     for (const side of SIDES) {
       const deck = player.decks[side], letter = side.toUpperCase();
       const name = deck.slot === null ? 'NO CART' : player.carts[deck.slot]?.name ?? '';
-      this.element.querySelector(`[data-cr-deck="${side}"]`)!.innerHTML = `<div class="cr-screen"><span>${escapeText(name)}</span><b data-cr-time="${side}">${clock(player.remaining(side))}</b></div>
+      this.element.querySelector(`[data-cr-deck="${side}"]`)!.innerHTML = `<div class="cr-screen"><span>${escapeMarkup(name)}</span><b data-cr-time="${side}">${clock(player.remaining(side))}</b></div>
         <div class="cr-label">${deck.slot === null ? '' : maskingTape(null, '', name, { seed: player.carts[deck.slot]?.identifier ?? name })}</div>
         <div class="cr-transport">${pushKey(`load:${side}`, `LOAD ${letter}`, !!deck.sound && !deck.source)}${pushKey(`play:${side}`, `START ${letter}`, !!deck.source)}${pushKey(`unload:${side}`, `UNLOAD ${letter}`)}</div>`;
     }
