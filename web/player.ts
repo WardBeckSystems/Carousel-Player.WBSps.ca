@@ -77,8 +77,10 @@ export class Player {
   private samples = new Float32Array(2048);
   /** The slot of the cart that started last: the rotation goes on after it. */
   private lastPlayed = 0;
-  /** True while the rotation loads the carts that it starts next. */
-  private loading = false;
+  /** Set while the rotation loads the carts that it starts next, one object for each load: STOP drops it. */
+  private loading: object | null = null;
+  /** The slot of the last cart that did not decode. */
+  private undecodable: number | null = null;
   constructor(readonly number: number, private changed: () => void) {
     carousels.set(number, this);
     this.crossfade = readCrossfade(number);
@@ -165,11 +167,15 @@ export class Player {
     this.changed();
     // a move can put another cart next in turn: the second deck takes it
     const playing = this.playing();
-    if (this.running && playing) void this.queue(otherSide(playing), this.decks[playing].slot!);
+    if (!this.running || !playing) return;
+    // a cart that the user loaded on the other deck stays
+    const idle = this.decks[otherSide(playing)];
+    if (idle.slot === null || idle.queued) void this.queue(otherSide(playing), this.decks[playing].slot!);
   }
   /** Stops and takes the carts off the decks. */
   private empty(): void {
     this.running = false;
+    this.loading = null;
     SIDES.forEach((side) => this.unload(side));
   }
   private keep(order: Order): void {
@@ -290,7 +296,7 @@ export class Player {
       if (this.decks[side] !== deck) return false;
       deck.sound = sound;
     } catch {
-      if (this.decks[side] === deck) { this.decks[side] = emptyDeck(); this.say(`CANNOT PLAY ${cart.name}`); }
+      if (this.decks[side] === deck) { this.decks[side] = emptyDeck(); this.undecodable = slot; this.say(`CANNOT PLAY ${cart.name}`); }
       return false;
     }
     this.changed();
@@ -343,7 +349,13 @@ export class Player {
   /** START of the rotation: the first cart from the gate plays (or the cart already on deck A), and the rest follow. */
   async roll(): Promise<void> {
     this.running = true;
-    if (SIDES.some((side) => this.decks[side].source)) { this.changed(); return; }
+    if (SIDES.some((side) => this.decks[side].source)) {
+      // the user started a deck: the rotation goes on after it, and the other deck takes the next cart
+      this.changed();
+      const playing = this.playing();
+      if (playing) await this.queue(otherSide(playing), this.decks[playing].slot!);
+      return;
+    }
     const loaded = this.decks.a.sound ? this.decks.a.slot : null;
     await this.begin(loaded ?? occupiedFrom(this.carts, this.gate));
   }
@@ -355,20 +367,38 @@ export class Player {
   private async begin(slot: number | null): Promise<void> {
     if (this.loading) return;
     if (slot === null) { this.running = false; this.say('THE CAROUSEL IS EMPTY'); return; }
-    this.loading = true;
+    const run = {};
+    this.loading = run;
+    // the user took the cart off its deck while the carts loaded: the rotation goes on after it (or with it, when the
+    // user loads it again)
+    const goOn = (): void => { this.lastPlayed = this.holds(slot) ? (slot + SLOTS - 1) % SLOTS : slot; };
     try {
       const ready = SIDES.find((side) => this.decks[side].slot === slot && this.decks[side].sound);
       const side = ready ?? 'a';
       this.turnTo(slot);
       this.changed();
-      if (!ready && !await this.load(side, slot, true)) { this.running = false; this.changed(); return; }
+      if (!ready) {
+        this.undecodable = null;
+        const loaded = await this.load(side, slot, true);
+        // STOP while the cart loaded: a new START has a load of its own
+        if (this.loading !== run) return;
+        if (!loaded) {
+          if (this.undecodable === slot) this.running = false;
+          else goOn();
+          this.changed();
+          return;
+        }
+      }
       await this.queue(otherSide(side), slot);
       // STOP, or a deck that the user started, while the carts loaded
-      if (this.running && !SIDES.some((other) => this.decks[other].source)) this.start(side);
-    } finally { this.loading = false; }
+      if (this.loading !== run || !this.running || SIDES.some((other) => this.decks[other].source)) return;
+      if (this.decks[side].slot === slot) this.start(side);
+      else goOn();
+    } finally { if (this.loading === run) this.loading = null; }
   }
   stop(): void {
     this.running = false;
+    this.loading = null;
     SIDES.forEach((side) => { if (this.decks[side].source || this.decks[side].queued) this.unload(side); });
     this.uplink.sync(null);
     this.changed();

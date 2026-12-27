@@ -2,5 +2,5 @@
   "views": [
     {"view": "carousel", "stage": "carouselStage", "minModules": 4, "models": ["M749"], "selectors": {"[data-cr-place]": 96}, "golden": false}
   ],
-  "checks": ["node Carousel-Player.WBSps.ca/test/order.test.ts"]
+  "checks": ["node Carousel-Player.WBSps.ca/test/order.test.ts", "node Carousel-Player.WBSps.ca/test/player.test.ts"]
 }
