@@ -24,7 +24,6 @@ import './carousel.css';
 import { escapeMarkup } from '../../src/core/escape-markup';
 
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-/** One carousel: its player and its module in the rack. */
 /** The large label reads and writes the cart of a slot of any carousel. */
 const LABELS: LabelStore = {
   cartAt: (place) => { const { carousel, slot } = placeOf(place); return carouselPlayer(carousel)?.carts[slot] ?? null; },
@@ -33,6 +32,7 @@ const LABELS: LabelStore = {
 /** The time between two steps of the drum as it comes home. */
 const STEP_MILLISECONDS = 400;
 
+/** One carousel: its player and its module in the rack. */
 class Carousel {
   private player: Player;
   private drawn = '';
@@ -87,7 +87,7 @@ class Carousel {
             root.addEventListener('click', (clickEvent) => this.clicked(clickEvent));
             root.addEventListener('change', (changeEvent) => this.changedField(changeEvent));
             // a cart dragged over the key of a carousel shows the slots of that carousel
-            dragCarts(root, moveCart, (element) => {
+            dragCarts(root, (from, to) => { closeLabel(); moveCart(from, to); }, (element) => {
               const number = Number(element.closest('[data-cr-show]')?.getAttribute('data-cr-show'));
               if (number && number !== this.listed) this.list(number);
             });
@@ -112,6 +112,8 @@ class Carousel {
   private press(command: string): void {
     const action = command.split(':', 1)[0], argument = command.slice(action!.length + 1);
     const player = this.player, side = argument as Side;
+    // a key can move or remove the cart that the label shows
+    if (action !== 'label') closeLabel();
     if (action === 'start') void player.roll();
     else if (action === 'stop') player.stop();
     else if (action === 'speaker') player.toggleSpeaker();

@@ -25,9 +25,14 @@ export function changeLabel(labels: Labels, identifier: string, change: Label): 
   return changed;
 }
 
+/** A colour as the swatches write it. The storage can hold other text, and a colour goes into the style of an element. */
+const HEXADECIMAL_COLOUR = /^#[0-9a-f]{3,8}$/i;
+
 /** Gives a cart with its label: the new name in place of the file's, and its alias and colour. */
-export const labelled = <Cart extends { identifier: string; name: string }>(cart: Cart, labels: Labels): Cart & { alias?: string; colour?: string } =>
-  ({ ...cart, ...labels[cart.identifier], name: labels[cart.identifier]?.name ?? cart.name });
+export function labelled<Cart extends { identifier: string; name: string }>(cart: Cart, labels: Labels): Cart & { alias?: string; colour?: string } {
+  const { colour, ...label }: Label = labels[cart.identifier] ?? {};
+  return { ...cart, ...label, ...(colour && HEXADECIMAL_COLOUR.test(colour) ? { colour } : {}) };
+}
 
 /** Gives the text that the drum, the decks and the card show for a cart: its alias, else its name. */
 export const shownName = (cart: { name: string; alias?: string }): string => cart.alias || cart.name;

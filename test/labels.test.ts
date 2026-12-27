@@ -31,3 +31,7 @@ test('the label of one file leaves the others, and the file keeps its identifier
   assert.equal(labels['file-two']!.alias, 'TWO');
   assert.equal(labelled(cart, labels).identifier, 'file-one');
 });
+test('a stored colour that is not a hexadecimal colour is not used', () => {
+  assert.equal(labelled(cart, { 'file-one': { colour: 'red" onload="x' } }).colour, undefined);
+  assert.equal(labelled(cart, { 'file-one': { colour: '#e8d9a0' } }).colour, '#e8d9a0');
+});

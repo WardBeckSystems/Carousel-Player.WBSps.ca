@@ -4,7 +4,8 @@
  * (XTM (Ward-Beck XTM console) #361: "when a mouse is over them their label should display on screen nice an big").
  *
  * On a drum it opens when the mouse rests on a cart, and stays while the pointer is on the cart or on the label, or
- * while a field has the typing cursor. A finger opens it with a press and hold. The card opens it with its LABEL key.
+ * while a field has the typing cursor, and then no other cart takes its place. A finger opens it with a press and hold.
+ * The card opens it with the ✎ key of a slot.
  * There is one on the page. Used by: index.ts.
  */
 import { TAPE_COLOURS } from '../../src/modules/masking-tape';
@@ -66,6 +67,8 @@ export function closeLabel(keepChanges = true): void {
   window.removeEventListener('hashchange', leave);
 }
 const leave = () => closeLabel();
+/** True while a field of the label has the typing cursor. */
+const typing = (): boolean => !!open?.panel.querySelector('input:focus');
 /** Escape drops the label only. On the window: the card behind a module takes Escape on the document and closes. */
 const escaped = (keyEvent: KeyboardEvent) => {
   if (keyEvent.key !== 'Escape') return;
@@ -78,7 +81,7 @@ const pressedOutside = (pressed: Event) => { if (!belongs(pressed.target as Elem
 /** A mouse that left the cart and the label closes it, unless the user is typing in it. */
 const moved = (pointer: PointerEvent) => {
   if (pointer.pointerType !== 'mouse') return;
-  if (belongs(pointer.target as Element) || open?.panel.querySelector('input:focus')) { window.clearTimeout(closing); closing = 0; }
+  if (belongs(pointer.target as Element) || typing()) { window.clearTimeout(closing); closing = 0; }
   else if (!closing) closing = window.setTimeout(() => { closing = 0; closeLabel(); }, CLOSE_AFTER_MILLISECONDS);
 };
 
@@ -108,7 +111,8 @@ export function openLabel(anchor: Element, place: string, store: LabelStore): vo
   panel.addEventListener('change', keep);
   panel.addEventListener('keydown', (keyEvent) => {
     keyEvent.stopPropagation();
-    if (keyEvent.key === 'Enter') closeLabel();
+    // on a swatch or on CLOSE, Enter pushes that key
+    if (keyEvent.key === 'Enter' && keyEvent.target instanceof HTMLInputElement) closeLabel();
   });
   panel.addEventListener('click', (clickEvent) => {
     const target = clickEvent.target as HTMLElement;
@@ -134,7 +138,7 @@ export function labelCarts(root: HTMLElement, store: LabelStore): void {
     // not while a button is held: that is a drag
     if (!tray || pointer.pointerType !== 'mouse' || pointer.buttons) return;
     const place = tray.getAttribute('data-cr-place')!;
-    resting = window.setTimeout(() => { if (tray.isConnected) openLabel(tray, place, store); }, OPEN_AFTER_MILLISECONDS);
+    resting = window.setTimeout(() => { if (tray.isConnected && !typing()) openLabel(tray, place, store); }, OPEN_AFTER_MILLISECONDS);
   });
   root.addEventListener('pointerleave', () => window.clearTimeout(resting));
   root.addEventListener('pointerdown', (pressed) => {
@@ -144,13 +148,16 @@ export function labelCarts(root: HTMLElement, store: LabelStore): void {
     // a press that becomes a drag shows no label
     if (pressed.pointerType === 'mouse') { closeLabel(); return; }
     const place = tray.getAttribute('data-cr-place')!;
-    const end = () => {
+    // another finger on the page does not end this hold
+    const end = (pointer: PointerEvent) => { if (pointer.pointerId === pressed.pointerId) release(); };
+    const release = () => {
       window.clearTimeout(held);
       for (const type of ['pointerup', 'pointercancel'] as const) window.removeEventListener(type, end);
       window.removeEventListener('pointermove', slid);
     };
     const slid = (pointer: PointerEvent) => {
-      if (Math.hypot(pointer.clientX - pressed.clientX, pointer.clientY - pressed.clientY) > HOLD_SLACK) { end(); closeLabel(); }
+      if (pointer.pointerId !== pressed.pointerId) return;
+      if (Math.hypot(pointer.clientX - pressed.clientX, pointer.clientY - pressed.clientY) > HOLD_SLACK) { release(); closeLabel(); }
     };
     const held = window.setTimeout(() => openLabel(tray, place, store), HOLD_MILLISECONDS);
     window.addEventListener('pointerup', end);

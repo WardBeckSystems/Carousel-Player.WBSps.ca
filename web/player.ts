@@ -33,9 +33,7 @@ export const carouselPlayer = (number: number): Player | undefined => carousels.
 /** Writes a name, alias or colour of a file. It follows the file to each carousel; no deck stops. */
 export function labelCart(identifier: string, change: Label): void {
   saveLabels(changeLabel(readLabels(), identifier, change));
-  // at once from the files that are read, then again from the storage (the file list is in name order)
-  eachCarousel((player) => player.refresh());
-  libraryChanged();
+  eachCarousel((player) => player.relabel());
 }
 
 /** Writes the four play orders as the saved playlist of the set, when the set is one. */
@@ -162,15 +160,24 @@ export class Player {
     this.files = [...kept, ...sampleList().map((sample) => ({ identifier: sample.identifier, name: sample.name }))];
     this.refresh();
   }
+  /** Reads the files of the list and of the slots, each with its label. */
+  private readCarts(): void {
+    const labels = readLabels();
+    this.library = this.files.map((file) => labelled(file, labels));
+    this.carts = readOrder(this.number).map((identifier) => (identifier === null ? null
+      : this.library.find((cart) => cart.identifier === identifier) ?? (isSample(identifier) ? labelled({ identifier, name: sampleName(identifier) }, labels) : null)));
+  }
+  /** Draws the labels as they are now. The slots hold the same files, so no deck is loaded or unloaded. */
+  relabel(): void {
+    this.readCarts();
+    this.changed();
+  }
   /**
    * Draws the play order as it is now. A file that is gone leaves a blank space; a sample track keeps its slot. A deck
    * whose slot holds another cart now is unloaded.
    */
   refresh(): void {
-    const labels = readLabels();
-    this.library = this.files.map((file) => labelled(file, labels));
-    this.carts = readOrder(this.number).map((identifier) => (identifier === null ? null
-      : this.library.find((cart) => cart.identifier === identifier) ?? (isSample(identifier) ? labelled({ identifier, name: sampleName(identifier) }, labels) : null)));
+    this.readCarts();
     for (const side of SIDES) {
       const { slot, identifier } = this.decks[side];
       if (slot !== null && this.carts[slot]?.identifier !== identifier) this.unload(side);
