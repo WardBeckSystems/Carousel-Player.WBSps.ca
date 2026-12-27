@@ -1,11 +1,14 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The two decks and the overnight rotation: load, start, stop and unload a cart, and cross fade from one deck to the other.
+ * The two decks and the overnight rotation: load, start, stop and unload a cart, cross fade from one deck to the other,
+ * and move a cart between the slots of the four carousels. The carts play in order to a blank space; there the cart
+ * plays to its end, and the next two carts are loaded before the first starts (XTM (Ward-Beck XTM console) #360).
  *
  * Why: the user asked for it (user, 2026-12-24: "a loaded up rotation of wave files that play with cross fades --- the
  * overnight DJ"). The sound plays in this browser. Used by: index.ts.
  */
-import { SLOTS, readLibrary, saveCart, removeCart, onLibrary, libraryChanged, readSlots, saveSlots, readName, saveName, readSaved, writeSaved, readCrossfade, saveCrossfade, readStocked, saveStocked, readSpeaker, saveSpeaker, type Cart } from './store';
+import { readLibrary, saveCart, removeCart, onLibrary, libraryChanged, readOrder, saveOrder, readSet, saveSet, readSaved, writeSaved, readCrossfade, saveCrossfade, readStocked, saveStocked, readSpeaker, saveSpeaker, type Cart } from './store';
+import { SLOTS, PLAYERS, blankInPlaylists, followsDirectly, freeSlot, lastOccupied, occupiedAfter, occupiedFrom, swapPlaces, type Order, type Place } from './order';
 import { isSample, onSamples, sampleFile, sampleList, sampleName } from '../../src/modules/sample-library';
 import { TabUplink } from '../../src/modules/tab-uplink';
 import { tapBase } from '../../src/core/tap-base';
@@ -13,18 +16,51 @@ import { decodeCart } from './decoded';
 
 export type Side = 'a' | 'b';
 export const SIDES: Side[] = ['a', 'b'];
-/** One deck: the slot of its cart (null: empty) and its sound. */
+const otherSide = (side: Side): Side => (side === 'a' ? 'b' : 'a');
+/** One deck: the slot and the file of its cart (null: empty) and its sound. `queued`: the rotation put the cart there. */
 export interface Deck {
-  slot: number | null; sound: AudioBuffer | null; source: AudioBufferSourceNode | null;
+  slot: number | null; identifier: string | null; queued: boolean; sound: AudioBuffer | null; source: AudioBufferSourceNode | null;
   gain: GainNode | null; analyser: AnalyserNode | null; startedAt: number; handedOver: boolean;
 }
-const emptyDeck = (): Deck => ({ slot: null, sound: null, source: null, gain: null, analyser: null, startedAt: 0, handedOver: false });
+const emptyDeck = (): Deck => ({ slot: null, identifier: null, queued: false, sound: null, source: null, gain: null, analyser: null, startedAt: 0, handedOver: false });
+
+/** The four carousels, by number: a cart moves from one to another, and they share the playlist. */
+const carousels = new Map<number, Player>();
+const eachCarousel = (action: (player: Player) => void): void => carousels.forEach(action);
+export const carouselPlayer = (number: number): Player | undefined => carousels.get(number);
+
+/** Writes the four play orders as the saved playlist of the set, when the set is one. */
+function keepPlaylist(): void {
+  const { name, linked } = readSet();
+  if (linked) writeSaved({ ...readSaved(), [name]: { orders: Array.from({ length: PLAYERS }, (_, index) => readOrder(index + 1)) } });
+}
+/**
+ * Moves a cart to any slot of any carousel; a cart that is there takes its old place. The rotation goes on. A cart that
+ * is on a deck stays: the move does nothing and both carousels say why.
+ */
+export function moveCart(from: Place, to: Place): boolean {
+  const places = [from, to];
+  const onDeck = places.find((place) => carousels.get(place.carousel)?.holds(place.slot));
+  if (onDeck) {
+    for (const place of places) carousels.get(place.carousel)?.say(`CAROUSEL ${onDeck.carousel} SLOT ${onDeck.slot + 1} IS ON A DECK`);
+    return false;
+  }
+  const orders: Record<number, Order> = { [from.carousel]: readOrder(from.carousel) };
+  orders[to.carousel] ??= readOrder(to.carousel);
+  if (!swapPlaces(orders, from, to)) return false;
+  for (const [number, order] of Object.entries(orders)) saveOrder(Number(number), order);
+  keepPlaylist();
+  for (const number of Object.keys(orders)) {
+    const player = carousels.get(Number(number));
+    if (player) { player.message = ''; player.refresh(); }
+  }
+  return true;
+}
 
 export class Player {
-  /** The carts in the slots, slot 1 first. */
-  carts: Cart[] = [];
+  /** The carts in the slots, slot 1 first; null is a blank space. */
+  carts: (Cart | null)[] = [];
   library: Cart[] = [];
-  name: string;
   decks: Record<Side, Deck> = { a: emptyDeck(), b: emptyDeck() };
   /** The turn of the drum, in slots; it only counts up, so that the drum always turns one way. */
   turn = 0;
@@ -39,9 +75,13 @@ export class Player {
   private feed: MediaStreamAudioDestinationNode | null = null;
   private uplink: TabUplink;
   private samples = new Float32Array(2048);
+  /** The slot of the cart that started last: the rotation goes on after it. */
+  private lastPlayed = 0;
+  /** True while the rotation loads the carts that it starts next. */
+  private loading = false;
   constructor(readonly number: number, private changed: () => void) {
+    carousels.set(number, this);
     this.crossfade = readCrossfade(number);
-    this.name = readName(number);
     this.speaker = readSpeaker(number);
     this.uplink = new TabUplink(tapBase, `/api/ingest/carousel-${number}`);
     onLibrary(() => void this.reload());
@@ -59,6 +99,11 @@ export class Player {
   }
   /** The slot at the gate, where a deck takes its cart from. */
   get gate(): number { return ((this.turn % SLOTS) + SLOTS) % SLOTS; }
+  /** The name of the playlist of the set of carousels. */
+  get name(): string { return readSet().name; }
+  /** True when a deck holds the cart of this slot, or loads it. */
+  holds(slot: number): boolean { return SIDES.some((side) => this.decks[side].slot === slot); }
+  say(message: string): void { this.message = message; this.changed(); }
 
   private audio(): AudioContext {
     if (!this.context) {
@@ -89,99 +134,122 @@ export class Player {
     } catch { /* no Audio Tap: the carousel plays in this page only */ }
   }
   /**
-   * Puts the sample tracks in the free slots, one time. The four carousels start six tracks apart, so each holds every
-   * track and they do not play the same one. A cart of the user stays in its slot.
+   * Puts the sample tracks in the free slots after the last cart, one time. The four carousels start six tracks apart,
+   * so each holds every track and they do not play the same one. A cart of the user stays in its slot.
    */
   private stock(): void {
     const samples = sampleList();
     if (!samples.length || readStocked(this.number)) return;
-    const identifiers = readSlots(this.number);
-    for (let slot = identifiers.length; slot < SLOTS; slot++) identifiers.push(samples[((this.number - 1) * 6 + slot) % samples.length]!.identifier);
-    saveSlots(this.number, identifiers);
+    const order = readOrder(this.number);
+    for (let slot = lastOccupied(order) + 1; slot < SLOTS; slot++) order[slot] = samples[((this.number - 1) * 6 + slot) % samples.length]!.identifier;
+    saveOrder(this.number, order);
     saveStocked(this.number);
   }
-  /** Reads the files and the slots again. A file that is gone leaves its slot; a sample track keeps its slot. */
+  /** Reads the files and the play order again. */
   private async reload(): Promise<void> {
     const kept = await readLibrary();
     this.library = [...kept, ...sampleList().map((sample) => ({ identifier: sample.identifier, name: sample.name }))];
-    const found = readSlots(this.number).map((identifier) => this.library.find((cart) => cart.identifier === identifier) ?? (isSample(identifier) ? { identifier, name: sampleName(identifier) } : undefined)).filter((cart): cart is Cart => !!cart);
-    // carts put after the ones that are there do not move a cart on a deck
-    if (this.carts.some((cart, slot) => found[slot]?.identifier !== cart.identifier)) this.empty();
-    this.carts = found;
-    this.changed();
+    this.refresh();
   }
-  /** Stops and takes the carts off the decks, before the slots change. */
+  /**
+   * Draws the play order as it is now. A file that is gone leaves a blank space; a sample track keeps its slot. A deck
+   * whose slot holds another cart now is unloaded.
+   */
+  refresh(): void {
+    this.carts = readOrder(this.number).map((identifier) => (identifier === null ? null
+      : this.library.find((cart) => cart.identifier === identifier) ?? (isSample(identifier) ? { identifier, name: sampleName(identifier) } : null)));
+    for (const side of SIDES) {
+      const { slot, identifier } = this.decks[side];
+      if (slot !== null && this.carts[slot]?.identifier !== identifier) this.unload(side);
+    }
+    this.changed();
+    // a move can put another cart next in turn: the second deck takes it
+    const playing = this.playing();
+    if (this.running && playing) void this.queue(otherSide(playing), this.decks[playing].slot!);
+  }
+  /** Stops and takes the carts off the decks. */
   private empty(): void {
     this.running = false;
     SIDES.forEach((side) => this.unload(side));
   }
-  private keep(carts: Cart[]): void {
-    this.carts = carts;
-    saveSlots(this.number, carts.map((cart) => cart.identifier));
-    this.changed();
+  private keep(order: Order): void {
+    saveOrder(this.number, order);
+    this.refresh();
   }
   /** Keeps new files, and puts each in the next free slot. */
   async add(files: File[]): Promise<void> {
-    const carts = [...this.carts];
+    const carts = [];
     for (const file of files) {
       const cart = { identifier: crypto.randomUUID(), name: file.name.replace(/\.[^.]+$/, ''), file };
       await saveCart(cart);
-      if (carts.length < SLOTS) carts.push(cart);
+      carts.push(cart);
     }
-    this.keep(carts);
+    const order = readOrder(this.number);
+    for (const cart of carts) {
+      const slot = freeSlot(order);
+      if (slot !== null) order[slot] = cart.identifier;
+    }
+    saveOrder(this.number, order);
     libraryChanged();
   }
   /** Puts a kept file in the next free slot. */
   put(identifier: string): void {
-    const cart = this.library.find((candidate) => candidate.identifier === identifier);
-    if (!cart) return;
-    if (this.carts.length >= SLOTS) { this.message = `THE CAROUSEL HOLDS ${SLOTS} CARTS`; this.changed(); return; }
-    this.keep([...this.carts, cart]);
+    if (!this.library.some((candidate) => candidate.identifier === identifier)) return;
+    const order = readOrder(this.number), slot = freeSlot(order);
+    if (slot === null) { this.say(`THE CAROUSEL HOLDS ${SLOTS} CARTS`); return; }
+    order[slot] = identifier;
+    this.keep(order);
   }
-  /** Takes the cart out of its slot. The file stays. */
+  /** Takes the cart out of its slot, which stays blank. The file stays. */
   takeOut(slot: number): void {
     if (!this.carts[slot]) return;
-    this.empty();
-    this.keep(this.carts.filter((_, index) => index !== slot));
+    if (this.holds(slot)) { this.say(`SLOT ${slot + 1} IS ON A DECK`); return; }
+    const order = readOrder(this.number);
+    order[slot] = null;
+    this.keep(order);
   }
-  move(slot: number, step: number): void {
-    const other = slot + step;
-    if (!this.carts[slot] || !this.carts[other]) return;
-    this.empty();
-    const carts = [...this.carts];
-    [carts[slot], carts[other]] = [carts[other]!, carts[slot]!];
-    this.keep(carts);
-  }
-  /** Removes the file from this browser, and so from each slot and saved playlist. */
+  /** Removes the file from this browser; its slots in each carousel and saved playlist become blank. */
   async deleteFile(identifier: string): Promise<void> {
     await removeCart(identifier);
-    writeSaved(Object.fromEntries(Object.entries(readSaved()).map(([name, identifiers]) => [name, identifiers.filter((other) => other !== identifier)])));
+    for (let number = 1; number <= PLAYERS; number++) saveOrder(number, readOrder(number).map((held) => (held === identifier ? null : held)));
+    writeSaved(blankInPlaylists(readSaved(), identifier));
     libraryChanged();
   }
+  /** Gives the set of carousels another playlist name. */
   rename(name: string): void {
-    this.name = name.replace(/:/g, ' ').trim() || this.name;
-    saveName(this.number, this.name);
-    this.changed();
+    const cleaned = name.replace(/:/g, ' ').trim();
+    if (cleaned && cleaned !== this.name) saveSet({ name: cleaned, linked: false });
+    eachCarousel((player) => player.changed());
   }
+  /** Saves the play orders of the four carousels, blank spaces included, under the name of the set. */
   savePlaylist(): void {
-    writeSaved({ ...readSaved(), [this.name]: this.carts.map((cart) => cart.identifier) });
-    this.message = `SAVED ${this.name}`;
-    this.changed();
+    saveSet({ name: this.name, linked: true });
+    keepPlaylist();
+    this.say(`SAVED ${this.name}`);
   }
+  /**
+   * Puts a saved playlist in the carousels: each carousel whose play order changes stops and takes it. A playlist of one
+   * carousel (saved before the set had one) opens in this carousel only.
+   */
   openPlaylist(name: string): void {
-    const identifiers = readSaved()[name];
-    if (!identifiers) return;
-    this.empty();
-    this.rename(name);
-    saveSlots(this.number, identifiers);
-    void this.reload();
+    const playlist = readSaved()[name];
+    if (!playlist) return;
+    saveSet({ name, linked: 'orders' in playlist });
+    const changes: [Player | undefined, Order | undefined][] = 'orders' in playlist
+      ? playlist.orders.map((order, index) => [carousels.get(index + 1), order]) : [[this, playlist.order]];
+    for (const [player, order] of changes) {
+      if (!player || !order || JSON.stringify(order) === JSON.stringify(readOrder(player.number))) continue;
+      player.empty();
+      player.keep(order);
+    }
+    eachCarousel((player) => player.changed());
   }
   deletePlaylist(): void {
     const playlists = readSaved();
     delete playlists[this.name];
     writeSaved(playlists);
-    this.message = `DELETED ${this.name}`;
-    this.changed();
+    saveSet({ name: this.name, linked: false });
+    this.say(`DELETED ${this.name}`);
   }
   setCrossfade(seconds: number): void {
     this.crossfade = Math.max(0, Math.min(12, seconds));
@@ -192,33 +260,47 @@ export class Player {
   advance(): void { this.turn += 1; this.changed(); }
   /** Turns the drum forward to `slot`. */
   private turnTo(slot: number): void { this.turn += (slot - this.gate + SLOTS) % SLOTS; }
+  /** The deck that plays and is not fading out. */
+  private playing(): Side | undefined { return SIDES.find((side) => this.decks[side].source && !this.decks[side].handedOver); }
 
   /** Gives the decoded sound of a cart. A cart that two carousels hold is decoded one time. */
   private decode(cart: Cart): Promise<AudioBuffer> {
     return decodeCart(cart.identifier, async () => cart.file ?? sampleFile(cart.identifier));
   }
-  /** Decodes the cart at the gate and the one after it, so that LOAD and the next cross fade have no wait. */
+  /** Decodes the first cart from the gate and the one after it, so that LOAD and the next cross fade have no wait. */
   ready(): void {
-    for (const step of [0, 1]) {
-      const cart = this.carts[(this.gate + step) % SLOTS];
-      if (cart) void this.decode(cart).catch(() => {});
-    }
+    const first = occupiedFrom(this.carts, this.gate);
+    if (first === null) return;
+    for (const slot of [first, occupiedAfter(this.carts, first)!]) void this.decode(this.carts[slot]!).catch(() => {});
   }
 
-  async load(side: Side): Promise<boolean> {
-    const deck = this.decks[side], cart = this.carts[this.gate], slot = this.gate;
-    if (deck.source) return false;
-    if (!cart) { this.message = `SLOT ${slot + 1} IS EMPTY`; this.changed(); return false; }
-    try {
-      this.audio();
-      deck.sound = await this.decode(cart);
-    } catch {
-      this.message = `CANNOT PLAY ${cart.name}`; this.changed(); return false;
-    }
-    deck.slot = slot;
+  /** Puts the cart of `slot` (the gate) on a deck. Gives false when the deck does not hold it after all. */
+  async load(side: Side, slot = this.gate, queued = false): Promise<boolean> {
+    const cart = this.carts[slot];
+    if (this.decks[side].source) return false;
+    if (!cart) { this.say(`SLOT ${slot + 1} IS EMPTY`); return false; }
+    // the slot is on a deck from now on, so that a move leaves it where it is
+    const deck: Deck = { ...emptyDeck(), slot, identifier: cart.identifier, queued };
+    this.decks[side] = deck;
     this.message = '';
     this.changed();
+    try {
+      this.audio();
+      const sound = await this.decode(cart);
+      if (this.decks[side] !== deck) return false;
+      deck.sound = sound;
+    } catch {
+      if (this.decks[side] === deck) { this.decks[side] = emptyDeck(); this.say(`CANNOT PLAY ${cart.name}`); }
+      return false;
+    }
+    this.changed();
     return true;
+  }
+  /** Puts the cart that follows `after` on the idle deck, ready to start. */
+  private async queue(side: Side, after: number): Promise<void> {
+    const slot = occupiedAfter(this.carts, after), deck = this.decks[side];
+    if (slot === null || deck.source || deck.slot === slot) return;
+    await this.load(side, slot, true);
   }
   unload(side: Side): void {
     this.fadeOut(side, 0);
@@ -235,10 +317,19 @@ export class Player {
     gain.gain.linearRampToValueAtTime(1, context.currentTime + fadeSeconds);
     source.connect(gain).connect(analyser).connect(this.bus!);
     void this.send();
-    Object.assign(deck, { source, gain, analyser, startedAt: context.currentTime, handedOver: false });
-    source.onended = () => { if (this.decks[side].source === source) this.unload(side); };
+    Object.assign(deck, { source, gain, analyser, startedAt: context.currentTime, handedOver: false, queued: false });
+    this.lastPlayed = deck.slot!;
+    source.onended = () => { if (this.decks[side].source === source) this.ended(side); };
     source.start();
     this.changed();
+  }
+  /** A cart came to its end: its deck takes the cart after the one that plays, or the rotation goes on. */
+  private ended(side: Side): void {
+    this.unload(side);
+    if (!this.running) return;
+    const playing = this.playing();
+    if (playing) void this.queue(side, this.decks[playing].slot!);
+    else void this.follow();
   }
   private fadeOut(side: Side, seconds: number): void {
     const { source, gain } = this.decks[side];
@@ -249,44 +340,68 @@ export class Player {
     gain.gain.linearRampToValueAtTime(0, now + seconds);
     source.stop(now + seconds);
   }
-  /** START of the rotation: the cart at the gate plays on deck A, and the rest follow. */
+  /** START of the rotation: the first cart from the gate plays (or the cart already on deck A), and the rest follow. */
   async roll(): Promise<void> {
     this.running = true;
     if (SIDES.some((side) => this.decks[side].source)) { this.changed(); return; }
-    if (!this.carts[this.gate]) this.turnTo(0);
-    if (this.decks.a.sound || await this.load('a')) this.start('a');
-    else this.running = false;
-    this.changed();
+    const loaded = this.decks.a.sound ? this.decks.a.slot : null;
+    await this.begin(loaded ?? occupiedFrom(this.carts, this.gate));
+  }
+  /** After a blank space, or a cart that ran out before the next was ready: the next cart of the play order. */
+  private follow(): Promise<void> {
+    return this.begin(occupiedAfter(this.carts, this.lastPlayed));
+  }
+  /** Turns the drum to `slot`, loads that cart on a deck and the one after it on the other, then starts the first. */
+  private async begin(slot: number | null): Promise<void> {
+    if (this.loading) return;
+    if (slot === null) { this.running = false; this.say('THE CAROUSEL IS EMPTY'); return; }
+    this.loading = true;
+    try {
+      const ready = SIDES.find((side) => this.decks[side].slot === slot && this.decks[side].sound);
+      const side = ready ?? 'a';
+      this.turnTo(slot);
+      this.changed();
+      if (!ready && !await this.load(side, slot, true)) { this.running = false; this.changed(); return; }
+      await this.queue(otherSide(side), slot);
+      // STOP, or a deck that the user started, while the carts loaded
+      if (this.running && !SIDES.some((other) => this.decks[other].source)) this.start(side);
+    } finally { this.loading = false; }
   }
   stop(): void {
     this.running = false;
-    SIDES.forEach((side) => { if (this.decks[side].source) this.unload(side); });
+    SIDES.forEach((side) => { if (this.decks[side].source || this.decks[side].queued) this.unload(side); });
     this.uplink.sync(null);
     this.changed();
   }
   /** Cross fades now from the playing deck to the next cart on the other deck. */
   async next(): Promise<void> {
-    const playing = SIDES.find((side) => this.decks[side].source && !this.decks[side].handedOver);
-    if (!playing || !this.carts.length) return;
-    const from = this.decks[playing], other: Side = playing === 'a' ? 'b' : 'a';
+    const playing = this.playing();
+    if (!playing) return;
+    const from = this.decks[playing], other = otherSide(playing);
+    const slot = occupiedAfter(this.carts, from.slot!);
+    if (slot === null) return;
     from.handedOver = true;
     if (this.decks[other].source) this.unload(other);
-    this.turnTo(((from.slot ?? this.gate) + 1) % this.carts.length);
-    if (await this.load(other)) { this.start(other, this.crossfade); this.fadeOut(playing, this.crossfade); }
-    else from.handedOver = false;
+    this.turnTo(slot);
+    const ready = this.decks[other].slot === slot && !!this.decks[other].sound;
+    if (!ready && !await this.load(other, slot, true)) { from.handedOver = false; return; }
+    // the playing cart ended or was stopped while the next one loaded
+    if (this.decks[playing] !== from) return;
+    this.start(other, this.crossfade);
+    this.fadeOut(playing, this.crossfade);
   }
-  /** Starts the cross fade when the playing cart is near its end. */
+  /**
+   * Starts the cross fade when the playing cart is near its end and the next slot holds a cart. Before a blank space
+   * the cart plays to its end.
+   */
   private async watch(): Promise<void> {
-    if (!this.running) return;
+    if (!this.running || this.loading) return;
     for (const side of SIDES) {
       const deck = this.decks[side];
-      if (deck.source && !deck.handedOver && this.remaining(side) <= this.crossfade + 0.2) await this.next();
+      if (deck.source && !deck.handedOver && followsDirectly(this.carts, deck.slot!) && this.remaining(side) <= this.crossfade + 0.2) await this.next();
     }
-    // A cart that ran out before the next was ready: the rotation goes on.
-    if (this.running && !SIDES.some((side) => this.decks[side].source) && this.carts.length) {
-      this.turnTo((this.gate + 1) % this.carts.length);
-      await this.roll();
-    }
+    // A cart that the user unloaded, or that ran out before the next was ready: the rotation goes on.
+    if (this.running && !SIDES.some((side) => this.decks[side].source)) await this.follow();
   }
   /** The seconds left on a deck (the whole cart while it waits). */
   remaining(side: Side): number {

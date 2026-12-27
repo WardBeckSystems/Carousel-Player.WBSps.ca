@@ -44,4 +44,11 @@
 .cr-slots .cr-list { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(12, minmax(0, 1fr)); overflow: hidden; grid-auto-flow: column; column-gap: 12px; }
 .cr-slots li b { width: 20px; text-align: right; }
 .cr-slots li.on { color: #ff3b2f; }
+.cr-slots li.picked { outline: 1px dashed currentColor; }
 .cr-slots .cr-key { width: 24px; padding: 0; }
+.cr-board .cr-slots .cr-key[data-cr^="pick:"], .cr-board .cr-slots .cr-key[data-cr^="here:"] { width: auto; padding: 0 4px; }
+/* a cart can be dragged to another slot (drag.ts); a finger on it drags, and does not scroll the page */
+[data-cr-filled] { cursor: grab; touch-action: none; user-select: none; }
+.cr-slot.cr-drop .cr-tray { stroke: #ffb020; stroke-width: 5; }
+.cr-slots li.cr-drop { outline: 2px solid #ffb020; }
+.cr-ghost { position: fixed; z-index: 10000; transform: translate(12px, -50%); padding: 3px 8px; border-radius: 2px; background: #e8d9a0; color: #16120a; font: 800 13px 'Helvetica Neue', Helvetica, Arial, sans-serif; pointer-events: none; }

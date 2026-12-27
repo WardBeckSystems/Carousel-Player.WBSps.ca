@@ -1,19 +1,19 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * What the carousels keep in this browser: the sound files (IndexedDB), and for each carousel its slots, the name of
- * its playlist and its crossfade time; and the saved playlists.
+ * What the carousels keep in this browser: the sound files (IndexedDB), for each carousel its play order and its
+ * crossfade time, the name of the playlist of the set, and the saved playlists.
  *
  * Why: the carts stay loaded from one night to the next. Used by: player.ts.
  */
 
-/** The number of carts the carousel holds. */
-export const SLOTS = 24;
-/** The number of carousels in the bucket. */
-export const PLAYERS = 4;
+import { carryOver, toOrder, type Order, type Playlist } from './order';
+export { SLOTS, PLAYERS } from './order';
+
 /** One cart: a sound file with its name. A sample track has no `file` here: the sample library of the shell holds it. */
 export interface Cart { identifier: string; name: string; file?: Blob }
-const orderKey = (player: number) => `xtm.carousel.order.v1.${player}`, fadeKey = (player: number) => `xtm.carousel.crossfade.v1.${player}`;
-const nameKey = (player: number) => `xtm.carousel.name.v1.${player}`, SAVED_KEY = 'xtm.carousel.saved.v1';
+// The keys with v1 are of the packed lists (no blank spaces). They are read when there is no v2, and never written.
+const orderKey = (player: number) => `xtm.carousel.order.v2.${player}`, packedKey = (player: number) => `xtm.carousel.order.v1.${player}`, fadeKey = (player: number) => `xtm.carousel.crossfade.v1.${player}`;
+const SET_KEY = 'xtm.carousel.set.v2', SAVED_KEY = 'xtm.carousel.saved.v2', PACKED_SAVED_KEY = 'xtm.carousel.saved.v1';
 
 function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -51,12 +51,21 @@ export const saveStocked = (player: number): void => { localStorage.setItem(stoc
 export const readSpeaker = (player: number): boolean => (localStorage.getItem(speakerKey(player)) ?? (player === 1 ? '1' : '0')) === '1';
 export const saveSpeaker = (player: number, on: boolean): void => { localStorage.setItem(speakerKey(player), on ? '1' : '0'); };
 
-/** The files in the slots of one carousel, slot 1 first. */
-export const readSlots = (player: number): string[] => JSON.parse(localStorage.getItem(orderKey(player)) || '[]');
-export const saveSlots = (player: number, identifiers: string[]): void => { localStorage.setItem(orderKey(player), JSON.stringify(identifiers)); };
-export const readName = (player: number): string => localStorage.getItem(nameKey(player)) || `PLAYLIST ${player}`;
-export const saveName = (player: number, name: string): void => { localStorage.setItem(nameKey(player), name); };
-export const readSaved = (): Record<string, string[]> => JSON.parse(localStorage.getItem(SAVED_KEY) || '{}');
-export const writeSaved = (playlists: Record<string, string[]>): void => { localStorage.setItem(SAVED_KEY, JSON.stringify(playlists)); };
+/** The play order of one carousel, blank spaces included. */
+export const readOrder = (player: number): Order => toOrder(JSON.parse(localStorage.getItem(orderKey(player)) ?? localStorage.getItem(packedKey(player)) ?? '[]'));
+export const saveOrder = (player: number, order: Order): void => { localStorage.setItem(orderKey(player), JSON.stringify(order)); };
+/** The playlist of the set of carousels: its name, and whether it is the saved playlist of that name. */
+export interface SetName { name: string; linked: boolean }
+export const readSet = (): SetName => {
+  const kept = localStorage.getItem(SET_KEY);
+  // before the set had one name, each carousel had its own: the name of carousel 1 carries over
+  return kept ? JSON.parse(kept) as SetName : { name: localStorage.getItem('xtm.carousel.name.v1.1') || 'PLAYLIST 1', linked: false };
+};
+export const saveSet = (set: SetName): void => { localStorage.setItem(SET_KEY, JSON.stringify(set)); };
+export const readSaved = (): Record<string, Playlist> => {
+  const kept = localStorage.getItem(SAVED_KEY);
+  return kept ? JSON.parse(kept) as Record<string, Playlist> : carryOver(JSON.parse(localStorage.getItem(PACKED_SAVED_KEY) || '{}'));
+};
+export const writeSaved = (playlists: Record<string, Playlist>): void => { localStorage.setItem(SAVED_KEY, JSON.stringify(playlists)); };
 export const readCrossfade = (player: number): number => Number(localStorage.getItem(fadeKey(player)) ?? 4);
 export const saveCrossfade = (player: number, seconds: number): void => { localStorage.setItem(fadeKey(player), String(seconds)); };

@@ -58,15 +58,32 @@ The card (**PLAYLIST**, or hold the model number M749) has these controls:
 | Control | What it does |
 |---|---|
 | PLAYLIST NAME | The name of the playlist (max. 32 characters). |
-| SAVE, DELETE PLAYLIST | Saves or deletes the playlist under this name. |
-| SAVED | A key for each saved playlist. Push it to put that playlist in the slots. |
+| SAVE, DELETE PLAYLIST | Saves or deletes the playlist under this name: the play orders of all four carousels, blank spaces included. |
+| SAVED | A key for each saved playlist. Push it to put that playlist in the carousels. A carousel whose play order changes stops. |
 | CROSS FADE − / + | The cross fade time: 0 … 12 s, in steps of 1 s (default 4 s). |
 | ADD WAVE FILES | Adds audio files that the browser can read. Each file goes to the next free slot. |
-| PUT | Puts a file in the next free slot. |
+| CAROUSEL 1 … 4 | Shows the 24 slots of that carousel. |
+| PUT | Puts a file in the next free slot of the carousel shown. |
 | DELETE | Removes a file from this browser, and from the slots and saved playlists. |
-| ▲ ▼ ✕ | Moves a cart up or down, or removes it from its slot. |
+| ▲ ▼ | Moves a cart one slot up or down. |
+| MOVE, then HERE | Moves a cart to any slot of any of the four carousels. |
+| ✕ | Removes a cart from its slot. |
 
-A change to the slots stops the rotation and removes the carts from the decks.
+You can also drag a cart to another slot, on the drums or in the card. In the card, drag it over a CAROUSEL key to show
+the slots of that carousel.
+
+## Play order and blank spaces
+
+- A carousel keeps its 24 slots. A cart that you remove or move leaves its slot blank.
+- A new file goes after the last cart. When slot 24 is taken, it goes in the first blank space.
+- A move to a slot that holds a cart swaps the two carts.
+- The carts play in order and cross fade until a blank space. The last cart before the space plays to its end. Then the
+  drum advances past all the blank slots, the next cart and the one after it are loaded, and the first starts by itself.
+- You can move a cart while the rotation plays. A cart that is on a deck (the one that plays, and the one loaded to
+  follow it) does not move and cannot be removed.
+- The playlist name is for the set of four carousels. After SAVE, or after you open a saved playlist, a move also
+  updates that saved playlist.
+- A playlist saved before this version holds one carousel: it opens in the carousel whose card you use.
 
 ## Ins and outs
 
@@ -149,8 +166,9 @@ The browser keeps all data. The data does not go to another computer.
 | Data | Where |
 |---|---|
 | Audio files (all four carousels use them) | IndexedDB `wbs-carousel`, store `carts` |
-| Slots, playlist name, cross fade time (one for each carousel) | `localStorage` keys `xtm.carousel.order.v1.<n>`, `xtm.carousel.name.v1.<n>`, `xtm.carousel.crossfade.v1.<n>` |
-| Saved playlists | `localStorage` key `xtm.carousel.saved.v1` |
+| Play order, cross fade time (one for each carousel) | `localStorage` keys `xtm.carousel.order.v2.<n>`, `xtm.carousel.crossfade.v1.<n>` |
+| Playlist name of the set; saved playlists | `localStorage` keys `xtm.carousel.set.v2`, `xtm.carousel.saved.v2` |
+| Data of the version before (read when there is no v2, not changed) | `xtm.carousel.order.v1.<n>`, `xtm.carousel.name.v1.1`, `xtm.carousel.saved.v1` |
 | Sample tracks filled one time, SPEAKER (one for each carousel) | `localStorage` keys `xtm.carousel.stocked.v1.<n>`, `xtm.carousel.speaker.v1.<n>` |
 | Sample tracks | in memory only (the address list is `samples/tracks.json` of the site, then the published list) |
 
@@ -185,7 +203,9 @@ them by hand.
 | File | Job |
 |---|---|
 | `web/index.ts` | The four carousel modules and their keys |
-| `web/player.ts` | The two decks, the rotation and the cross fade |
+| `web/player.ts` | The two decks, the rotation, the cross fade and the moves |
+| `web/order.ts` | The play order with its blank spaces, and the playlists |
+| `web/drag.ts` | Dragging a cart to another slot |
 | `web/card.ts` | The PLAYLIST card |
 | `web/drum.ts` | The drawing of the drum |
 | `web/store.ts` | The data that the browser keeps |
