@@ -7,12 +7,16 @@
  */
 
 import { carryOver, toOrder, type Order, type Playlist } from './order';
+import type { Labels } from './labels';
 export { SLOTS, PLAYERS } from './order';
 
 /** One cart: a sound file with its name. A sample track has no `file` here: the sample library of the shell holds it. */
-export interface Cart { identifier: string; name: string; file?: Blob }
+export interface Cart { identifier: string; name: string; file?: Blob; alias?: string; colour?: string }
 // The keys with v1 are of the packed lists (no blank spaces). They are read when there is no v2, and never written.
 const orderKey = (player: number) => `xtm.carousel.order.v2.${player}`, packedKey = (player: number) => `xtm.carousel.order.v1.${player}`, fadeKey = (player: number) => `xtm.carousel.crossfade.v1.${player}`;
+const LABELS_KEY = 'xtm.carousel.labels.v1';
+export const readLabels = (): Labels => JSON.parse(localStorage.getItem(LABELS_KEY) || '{}');
+export const saveLabels = (labels: Labels): void => { localStorage.setItem(LABELS_KEY, JSON.stringify(labels)); };
 const SET_KEY = 'xtm.carousel.set.v2', SAVED_KEY = 'xtm.carousel.saved.v2', PACKED_SAVED_KEY = 'xtm.carousel.saved.v1';
 
 function database(): Promise<IDBDatabase> {

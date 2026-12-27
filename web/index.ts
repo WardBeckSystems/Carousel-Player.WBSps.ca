@@ -11,7 +11,9 @@ import { squareVuSvg, sqvuNeedle, moveDial } from '../../src/modules/square-vu';
 import { shownFrames, onShown } from '../../src/modules/visible-loop';
 import { boardSource, boardChanged, openBoardOf, type Held } from '../../src/modules/board-parts';
 import { cardHtml, pushKey } from './card';
-import { Player, SIDES, carouselPlayer, moveCart, type Side } from './player';
+import { Player, SIDES, carouselPlayer, labelCart, moveCart, type Side } from './player';
+import { closeLabel, labelCarts, openLabel, type LabelStore } from './big-label';
+import { shownName } from './labels';
 import { dragCarts, placeOf } from './drag';
 import type { Place } from './order';
 import { drumSvg } from './drum';
@@ -23,6 +25,11 @@ import { escapeMarkup } from '../../src/core/escape-markup';
 
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 /** One carousel: its player and its module in the rack. */
+/** The large label reads and writes the cart of a slot of any carousel. */
+const LABELS: LabelStore = {
+  cartAt: (place) => { const { carousel, slot } = placeOf(place); return carouselPlayer(carousel)?.carts[slot] ?? null; },
+  change: labelCart,
+};
 /** The time between two steps of the drum as it comes home. */
 const STEP_MILLISECONDS = 400;
 
@@ -53,7 +60,8 @@ class Carousel {
     this.player = new Player(number, () => this.render());
     this.element.addEventListener('click', (clickEvent) => this.clicked(clickEvent));
     this.element.addEventListener('change', (changeEvent) => this.changedField(changeEvent));
-    dragCarts(this.element, moveCart);
+    dragCarts(this.element, (from, to) => { closeLabel(); moveCart(from, to); });
+    labelCarts(this.element, LABELS);
     this.render();
   }
 
@@ -118,6 +126,10 @@ class Carousel {
     else if (action === 'open') player.openPlaylist(argument);
     else if (action === 'put') (carouselPlayer(this.listed) ?? player).put(argument);
     else if (action === 'show') this.list(Number(argument));
+    else if (action === 'label') {
+      const row = document.querySelector(`.cr-board li[data-cr-place="${argument}"]`);
+      if (row) openLabel(row, argument, LABELS);
+    }
     else if (action === 'pick') this.pick(placeOf(argument));
     else if (action === 'here') { const from = this.picked; this.pick(null); if (from) moveCart(from, placeOf(argument)); }
     else if (action === 'delete') void player.deleteFile(argument);
@@ -167,14 +179,15 @@ class Carousel {
     const player = this.player;
     for (const side of SIDES) {
       const deck = player.decks[side], letter = side.toUpperCase();
-      const name = deck.slot === null ? 'NO CART' : player.carts[deck.slot]?.name ?? '';
+      const cart = deck.slot === null ? null : player.carts[deck.slot];
+      const name = deck.slot === null ? 'NO CART' : cart ? shownName(cart) : '';
       this.element.querySelector(`[data-cr-deck="${side}"]`)!.innerHTML = `<div class="cr-screen"><span>${escapeMarkup(name)}</span><b data-cr-time="${side}">${clock(player.remaining(side))}</b></div>
-        <div class="cr-label">${deck.slot === null ? '' : maskingTape(null, '', name, { seed: player.carts[deck.slot]?.identifier ?? name })}</div>
+        <div class="cr-label">${deck.slot === null ? '' : maskingTape(null, '', name, { seed: cart?.identifier ?? name, colour: cart?.colour })}</div>
         <div class="cr-transport">${pushKey(`load:${side}`, `LOAD ${letter}`, !!deck.sound && !deck.source)}${pushKey(`play:${side}`, `START ${letter}`, !!deck.source)}${pushKey(`unload:${side}`, `UNLOAD ${letter}`)}</div>`;
     }
     const middle = this.element.querySelector<HTMLElement>('[data-cr-middle]')!;
     // The drum is drawn again only for changed slots, so that its turn stays smooth.
-    const slots = JSON.stringify(player.carts.map((cart) => cart && [cart.identifier, cart.name]));
+    const slots = JSON.stringify(player.carts.map((cart) => cart && [cart.identifier, shownName(cart), cart.colour]));
     if (slots !== this.drawn || !middle.querySelector('.cr-drum')) { this.drawn = slots; middle.innerHTML = drumSvg(this.number, player.carts); }
     this.turnDrum();
     this.showSamples();

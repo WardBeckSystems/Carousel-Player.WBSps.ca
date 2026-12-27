@@ -7,7 +7,8 @@
  * Why: the user asked for it (user, 2026-12-24: "a loaded up rotation of wave files that play with cross fades --- the
  * overnight DJ"). The sound plays in this browser. Used by: index.ts.
  */
-import { readLibrary, saveCart, removeCart, onLibrary, libraryChanged, readOrder, saveOrder, readSet, saveSet, readSaved, writeSaved, readCrossfade, saveCrossfade, readStocked, saveStocked, readSpeaker, saveSpeaker, type Cart } from './store';
+import { readLibrary, saveCart, removeCart, onLibrary, libraryChanged, readOrder, saveOrder, readSet, saveSet, readSaved, writeSaved, readCrossfade, saveCrossfade, readStocked, saveStocked, readSpeaker, saveSpeaker, readLabels, saveLabels, type Cart } from './store';
+import { changeLabel, labelled, shownName, type Label } from './labels';
 import { SLOTS, PLAYERS, blankInPlaylists, followsDirectly, freeSlot, lastOccupied, occupiedAfter, occupiedFrom, swapPlaces, type Order, type Place } from './order';
 import { isSample, onSamples, sampleFile, sampleList, sampleName } from '../../src/modules/sample-library';
 import { TabUplink } from '../../src/modules/tab-uplink';
@@ -28,6 +29,14 @@ const emptyDeck = (): Deck => ({ slot: null, identifier: null, queued: false, so
 const carousels = new Map<number, Player>();
 const eachCarousel = (action: (player: Player) => void): void => carousels.forEach(action);
 export const carouselPlayer = (number: number): Player | undefined => carousels.get(number);
+
+/** Writes a name, alias or colour of a file. It follows the file to each carousel; no deck stops. */
+export function labelCart(identifier: string, change: Label): void {
+  saveLabels(changeLabel(readLabels(), identifier, change));
+  // at once from the files that are read, then again from the storage (the file list is in name order)
+  eachCarousel((player) => player.refresh());
+  libraryChanged();
+}
 
 /** Writes the four play orders as the saved playlist of the set, when the set is one. */
 function keepPlaylist(): void {
@@ -61,6 +70,8 @@ export class Player {
   /** The carts in the slots, slot 1 first; null is a blank space. */
   carts: (Cart | null)[] = [];
   library: Cart[] = [];
+  /** The files as they are kept, before their labels. */
+  private files: Cart[] = [];
   decks: Record<Side, Deck> = { a: emptyDeck(), b: emptyDeck() };
   /** The turn of the drum, in slots; it only counts up, so that the drum always turns one way. */
   turn = 0;
@@ -148,7 +159,7 @@ export class Player {
   /** Reads the files and the play order again. */
   private async reload(): Promise<void> {
     const kept = await readLibrary();
-    this.library = [...kept, ...sampleList().map((sample) => ({ identifier: sample.identifier, name: sample.name }))];
+    this.files = [...kept, ...sampleList().map((sample) => ({ identifier: sample.identifier, name: sample.name }))];
     this.refresh();
   }
   /**
@@ -156,8 +167,10 @@ export class Player {
    * whose slot holds another cart now is unloaded.
    */
   refresh(): void {
+    const labels = readLabels();
+    this.library = this.files.map((file) => labelled(file, labels));
     this.carts = readOrder(this.number).map((identifier) => (identifier === null ? null
-      : this.library.find((cart) => cart.identifier === identifier) ?? (isSample(identifier) ? { identifier, name: sampleName(identifier) } : null)));
+      : this.library.find((cart) => cart.identifier === identifier) ?? (isSample(identifier) ? labelled({ identifier, name: sampleName(identifier) }, labels) : null)));
     for (const side of SIDES) {
       const { slot, identifier } = this.decks[side];
       if (slot !== null && this.carts[slot]?.identifier !== identifier) this.unload(side);
@@ -211,6 +224,9 @@ export class Player {
   /** Removes the file from this browser; its slots in each carousel and saved playlist become blank. */
   async deleteFile(identifier: string): Promise<void> {
     await removeCart(identifier);
+    const labels = readLabels();
+    delete labels[identifier];
+    saveLabels(labels);
     for (let number = 1; number <= PLAYERS; number++) saveOrder(number, readOrder(number).map((held) => (held === identifier ? null : held)));
     writeSaved(blankInPlaylists(readSaved(), identifier));
     libraryChanged();
@@ -290,7 +306,7 @@ export class Player {
       if (this.decks[side] !== deck) return false;
       deck.sound = sound;
     } catch {
-      if (this.decks[side] === deck) { this.decks[side] = emptyDeck(); this.say(`CANNOT PLAY ${cart.name}`); }
+      if (this.decks[side] === deck) { this.decks[side] = emptyDeck(); this.say(`CANNOT PLAY ${shownName(cart)}`); }
       return false;
     }
     this.changed();

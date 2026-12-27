@@ -52,3 +52,12 @@
 .cr-slot.cr-drop .cr-tray { stroke: #ffb020; stroke-width: 5; }
 .cr-slots li.cr-drop { outline: 2px solid #ffb020; }
 .cr-ghost { position: fixed; z-index: 10000; transform: translate(12px, -50%); padding: 3px 8px; border-radius: 2px; background: #e8d9a0; color: #16120a; font: 800 13px 'Helvetica Neue', Helvetica, Arial, sans-serif; pointer-events: none; }
+/* the large label of a cart (big-label.ts) */
+.cr-big { position: fixed; z-index: 10000; width: 340px; max-width: calc(100vw - 8px); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #8d939b; border-radius: 4px; background: #17191b; color: #e8ecf2; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6); font: 800 12px 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+.cr-big-title { padding: 8px 10px; border-radius: 3px; background: #e8d9a0; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; font-size: 30px; line-height: 1.15; overflow-wrap: anywhere; }
+.cr-big label { display: grid; grid-template-columns: 3.6em 1fr; align-items: center; gap: 6px; }
+.cr-big input { height: 30px; min-width: 0; border: 1px solid #8d939b; border-radius: 2px; background: #0a0606; color: #fff; font: 700 15px ui-monospace, monospace; padding: 0 6px; }
+.cr-swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cr-swatch { height: 30px; border: 1px solid #000; border-radius: 3px; padding: 0; background: #444; color: #fff; font: 800 9px 'Helvetica Neue', Helvetica, Arial, sans-serif; cursor: pointer; }
+.cr-swatch[aria-pressed="true"] { outline: 3px solid #ffb020; }
+.cr-big .cr-key { align-self: flex-end; padding: 0 12px; }
