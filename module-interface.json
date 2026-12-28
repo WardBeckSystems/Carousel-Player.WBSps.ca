@@ -24,8 +24,6 @@
     "gitCrates": [],
     "outside": []
   },
-  "selfContained": false,
-  "notYet": [
-    "has no tests (test/module-test.json)"
-  ]
+  "selfContained": true,
+  "notYet": []
 }

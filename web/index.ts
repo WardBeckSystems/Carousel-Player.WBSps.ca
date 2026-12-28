@@ -11,7 +11,9 @@ import { squareVuSvg, sqvuNeedle, moveDial } from '../../src/modules/square-vu';
 import { shownFrames, onShown } from '../../src/modules/visible-loop';
 import { boardSource, boardChanged, openBoardOf, type Held } from '../../src/modules/board-parts';
 import { cardHtml, pushKey } from './card';
-import { Player, SIDES, type Side } from './player';
+import { Player, SIDES, carouselPlayer, moveCart, type Side } from './player';
+import { dragCarts, placeOf } from './drag';
+import type { Place } from './order';
 import { drumSvg } from './drum';
 import { SLOTS, PLAYERS } from './store';
 import { loadSamples, onSamples, sampleStatus } from '../../src/modules/sample-library';
@@ -28,6 +30,9 @@ class Carousel {
   private player: Player;
   private drawn = '';
   readonly element = document.createElement('div');
+  /** The card: the carousel whose slots it lists, and the cart that MOVE took. */
+  private listed = 0;
+  private picked: Place | null = null;
 
   constructor(bay: HTMLElement, private number: number) {
     this.element.className = 'ir-slot';
@@ -48,6 +53,7 @@ class Carousel {
     this.player = new Player(number, () => this.render());
     this.element.addEventListener('click', (clickEvent) => this.clicked(clickEvent));
     this.element.addEventListener('change', (changeEvent) => this.changedField(changeEvent));
+    dragCarts(this.element, moveCart);
     this.render();
   }
 
@@ -64,20 +70,40 @@ class Carousel {
   held(): Held {
     return {
       model: 'M749', copy: this.number,
-      open: async () => ({
-        parts: () => ({ circuit: cardHtml(this.player) }),
-        wire: (root) => {
-          root.addEventListener('click', (clickEvent) => this.clicked(clickEvent));
-          root.addEventListener('change', (changeEvent) => this.changedField(changeEvent));
-        },
-        levels: () => ({ online: true, in: null, out: SIDES.map((side) => this.player.volumeUnits(side) - 20), from: '', to: 'BROWSER' }),
-      }),
+      open: async () => {
+        this.listed = this.number;
+        this.picked = null;
+        return {
+          parts: () => ({ circuit: cardHtml(this.player, carouselPlayer(this.listed) ?? this.player, this.picked) }),
+          wire: (root) => {
+            root.addEventListener('click', (clickEvent) => this.clicked(clickEvent));
+            root.addEventListener('change', (changeEvent) => this.changedField(changeEvent));
+            // a cart dragged over the key of a carousel shows the slots of that carousel
+            dragCarts(root, moveCart, (element) => {
+              const number = Number(element.closest('[data-cr-show]')?.getAttribute('data-cr-show'));
+              if (number && number !== this.listed) this.list(number);
+            });
+          },
+          levels: () => ({ online: true, in: null, out: SIDES.map((side) => this.player.volumeUnits(side) - 20), from: '', to: 'BROWSER' }),
+        };
+      },
     };
+  }
+
+  /** Shows the slots of carousel `number` in the card. */
+  private list(number: number): void {
+    this.listed = number;
+    boardChanged();
+  }
+  /** MOVE takes a cart; HERE puts it in a slot, and HERE on its own slot (CANCEL) leaves it. */
+  private pick(place: Place | null): void {
+    this.picked = place;
+    boardChanged();
   }
 
   private press(command: string): void {
     const action = command.split(':', 1)[0], argument = command.slice(action!.length + 1);
-    const player = this.player, side = argument as Side, slot = Number(argument);
+    const player = this.player, side = argument as Side;
     if (action === 'start') void player.roll();
     else if (action === 'stop') player.stop();
     else if (action === 'speaker') player.toggleSpeaker();
@@ -90,14 +116,16 @@ class Carousel {
     // (the file input stands on the module: the card is drawn again while the file window is open)
     else if (action === 'add') this.element.querySelector<HTMLInputElement>('[data-cr-files]')?.click();
     else if (action === 'open') player.openPlaylist(argument);
-    else if (action === 'put') player.put(argument);
+    else if (action === 'put') (carouselPlayer(this.listed) ?? player).put(argument);
+    else if (action === 'show') this.list(Number(argument));
+    else if (action === 'pick') this.pick(placeOf(argument));
+    else if (action === 'here') { const from = this.picked; this.pick(null); if (from) moveCart(from, placeOf(argument)); }
     else if (action === 'delete') void player.deleteFile(argument);
-    else if (action === 'out') player.takeOut(slot);
-    else if (action === 'up') player.move(slot, -1);
-    else if (action === 'down') player.move(slot, 1);
+    else if (action === 'out') { const place = placeOf(argument); carouselPlayer(place.carousel)?.takeOut(place.slot); }
+    else if (action === 'up' || action === 'down') { const place = placeOf(argument); moveCart(place, { ...place, slot: place.slot + (action === 'up' ? -1 : 1) }); }
     else if (action === 'save') player.savePlaylist();
     else if (action === 'forget') player.deletePlaylist();
-    else if (action === 'fade') player.setCrossfade(player.crossfade + slot);
+    else if (action === 'fade') player.setCrossfade(player.crossfade + Number(argument));
   }
 
   /* The slots the drum still stands short of its place. Why: on the first load the drum starts five back and steps
@@ -146,8 +174,8 @@ class Carousel {
     }
     const middle = this.element.querySelector<HTMLElement>('[data-cr-middle]')!;
     // The drum is drawn again only for changed slots, so that its turn stays smooth.
-    const slots = JSON.stringify(player.carts.map((cart) => cart.identifier));
-    if (slots !== this.drawn || !middle.querySelector('.cr-drum')) { this.drawn = slots; middle.innerHTML = drumSvg(player.carts); }
+    const slots = JSON.stringify(player.carts.map((cart) => cart && [cart.identifier, cart.name]));
+    if (slots !== this.drawn || !middle.querySelector('.cr-drum')) { this.drawn = slots; middle.innerHTML = drumSvg(this.number, player.carts); }
     this.turnDrum();
     this.showSamples();
     if (this.shown) player.ready();
