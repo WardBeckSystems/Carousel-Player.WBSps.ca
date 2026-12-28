@@ -7,6 +7,7 @@ In a checkout of the XTM:
 ```sh
 node Carousel-Player.WBSps.ca/test/order.test.ts                  # the play order and the playlists, Node alone
 node Carousel-Player.WBSps.ca/test/labels.test.ts                 # the names, aliases and colours, Node alone
+node Carousel-Player.WBSps.ca/test/player.test.ts                 # the rotation and its two decks, Node alone
 node tools/module-test.mjs Carousel-Player.WBSps.ca               # the four modules on the CAROUSEL view
 ```
 
@@ -24,7 +25,7 @@ Open the XTM, PLAYOUT → CAROUSEL. The Audio Tap is not necessary.
 
 8. Push ✕ on the cart in slot 2. Make sure that slot 2 stays blank.
 9. Set slots 1 and 3 to carts with slot 2 blank. Push START. Make sure that the cart in slot 1 plays to its end with no
-   cross fade, that the cart in slot 3 then starts, and that deck B holds the cart after it.
+   cross fade, that the cart in slot 3 then starts on deck B, and that deck A holds the cart after it.
 10. While a cart plays, drag a cart that is on no deck from one drum to another. Make sure that both drums change and
     that the sound does not stop.
 11. Do the same with MOVE and HERE in the card, and with a finger on a touch screen.

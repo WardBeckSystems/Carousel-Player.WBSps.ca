@@ -18,6 +18,12 @@ export const placeOf = (text: string): Place => {
 
 /** Listens on `root`. `drop`: a cart was let go on a slot. `over`: the dragged cart is over an element. */
 export function dragCarts(root: HTMLElement, drop: (from: Place, to: Place) => void, over?: (element: Element) => void): void {
+  // Chrome does not apply `touch-action` to the elements inside an SVG: without this a finger on a cart of the drum
+  // scrolls the page, and the drag is cancelled
+  root.addEventListener('touchstart', (touched) => {
+    const touchedOn = touched.target as Element;
+    if (touchedOn.closest('[data-cr-filled]') && !touchedOn.closest('button, input')) touched.preventDefault();
+  }, { passive: false });
   root.addEventListener('pointerdown', (pressed) => {
     const pressedOn = pressed.target as Element;
     const source = pressedOn.closest('[data-cr-filled]');
@@ -38,6 +44,10 @@ export function dragCarts(root: HTMLElement, drop: (from: Place, to: Place) => v
         ghost.className = 'cr-ghost';
         ghost.textContent = name;
         document.body.append(ghost);
+        // a field with the focus keeps the card from being drawn again, so that the slots of another carousel would not
+        // show: the field is left now, and its value is taken
+        const field = document.activeElement;
+        if (field instanceof HTMLElement && field.matches('input, select')) field.blur();
       }
       ghost.style.left = `${pointer.clientX}px`;
       ghost.style.top = `${pointer.clientY}px`;
