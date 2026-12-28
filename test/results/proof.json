@@ -6,80 +6,80 @@
    "unit": "api",
    "status": "skipped",
    "why": "--no-api",
-   "date": "2026-12-27T20:50:20Z",
-   "fingerprint": "a66b6b6d42a9f825f2a227cea35d34c2db004b47dd927b3193ae450f0abe6248",
-   "shellCommit": "db1b52c5c038396cba1c11b8185f8997b133ad0b",
-   "moduleCommit": "f80b3074c48047d2c0e43b174abe40fcb2362f38",
+   "date": "2026-12-28T10:06:24Z",
+   "fingerprint": "4a78536b56f593e39e7f0724ded6f729c231a9af5b8a4353dc66a2c5ea651b84",
+   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
+   "moduleCommit": "0f12abc347454a85575e263f89e417ec8dfe0267",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "0ad21d9f267f"
+   "dependencies": "d10f7bce56bb"
   },
   "checks": {
    "format": 1,
    "unit": "checks",
    "status": "pass",
-   "why": "2 ran",
-   "date": "2026-12-27T20:50:20Z",
-   "fingerprint": "a66b6b6d42a9f825f2a227cea35d34c2db004b47dd927b3193ae450f0abe6248",
-   "shellCommit": "db1b52c5c038396cba1c11b8185f8997b133ad0b",
-   "moduleCommit": "f80b3074c48047d2c0e43b174abe40fcb2362f38",
+   "why": "3 ran",
+   "date": "2026-12-28T10:06:24Z",
+   "fingerprint": "4a78536b56f593e39e7f0724ded6f729c231a9af5b8a4353dc66a2c5ea651b84",
+   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
+   "moduleCommit": "0f12abc347454a85575e263f89e417ec8dfe0267",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "0ad21d9f267f"
+   "dependencies": "d10f7bce56bb"
   },
   "golden": {
    "format": 1,
    "unit": "golden",
    "status": "skipped",
    "why": "no view snapshot (\"golden\": false)",
-   "date": "2026-12-27T20:50:20Z",
-   "fingerprint": "a66b6b6d42a9f825f2a227cea35d34c2db004b47dd927b3193ae450f0abe6248",
-   "shellCommit": "db1b52c5c038396cba1c11b8185f8997b133ad0b",
-   "moduleCommit": "f80b3074c48047d2c0e43b174abe40fcb2362f38",
+   "date": "2026-12-28T10:06:25Z",
+   "fingerprint": "4a78536b56f593e39e7f0724ded6f729c231a9af5b8a4353dc66a2c5ea651b84",
+   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
+   "moduleCommit": "0f12abc347454a85575e263f89e417ec8dfe0267",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "0ad21d9f267f"
+   "dependencies": "d10f7bce56bb"
   },
   "links": {
    "format": 1,
    "unit": "links",
    "status": "pass",
-   "why": "4 pages (built-in check: relative paths; no anchors, no outside hosts)",
-   "date": "2026-12-27T20:50:20Z",
-   "fingerprint": "a66b6b6d42a9f825f2a227cea35d34c2db004b47dd927b3193ae450f0abe6248",
-   "shellCommit": "db1b52c5c038396cba1c11b8185f8997b133ad0b",
-   "moduleCommit": "f80b3074c48047d2c0e43b174abe40fcb2362f38",
+   "why": "4 pages, 14 links, external skipped",
+   "date": "2026-12-28T10:06:24Z",
+   "fingerprint": "4a78536b56f593e39e7f0724ded6f729c231a9af5b8a4353dc66a2c5ea651b84",
+   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
+   "moduleCommit": "0f12abc347454a85575e263f89e417ec8dfe0267",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "0ad21d9f267f"
+   "dependencies": "d10f7bce56bb"
   },
   "rust": {
    "format": 1,
    "unit": "rust",
    "status": "skipped",
-   "why": "no rust/",
-   "date": "2026-12-27T20:50:20Z",
-   "fingerprint": "a66b6b6d42a9f825f2a227cea35d34c2db004b47dd927b3193ae450f0abe6248",
-   "shellCommit": "db1b52c5c038396cba1c11b8185f8997b133ad0b",
-   "moduleCommit": "f80b3074c48047d2c0e43b174abe40fcb2362f38",
+   "why": "--no-rust",
+   "date": "2026-12-28T10:06:24Z",
+   "fingerprint": "4a78536b56f593e39e7f0724ded6f729c231a9af5b8a4353dc66a2c5ea651b84",
+   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
+   "moduleCommit": "0f12abc347454a85575e263f89e417ec8dfe0267",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "0ad21d9f267f"
+   "dependencies": "d10f7bce56bb"
   },
   "tests": {
    "format": 1,
@@ -99,31 +99,6 @@
   }
  },
  "sets": {
-  "0ad21d9f267f": [
-   "Carousel-Player.WBSps.ca/LICENSE",
-   "Carousel-Player.WBSps.ca/NOTICE",
-   "Carousel-Player.WBSps.ca/README.md",
-   "Carousel-Player.WBSps.ca/TEST.md",
-   "Carousel-Player.WBSps.ca/midi/README.md",
-   "Carousel-Player.WBSps.ca/midi/profile.json",
-   "Carousel-Player.WBSps.ca/module-interface.json",
-   "Carousel-Player.WBSps.ca/module.json",
-   "Carousel-Player.WBSps.ca/test/labels.test.ts",
-   "Carousel-Player.WBSps.ca/test/module-test.json",
-   "Carousel-Player.WBSps.ca/test/order.test.ts",
-   "Carousel-Player.WBSps.ca/test/run.mjs",
-   "Carousel-Player.WBSps.ca/web/big-label.ts",
-   "Carousel-Player.WBSps.ca/web/card.ts",
-   "Carousel-Player.WBSps.ca/web/carousel.css",
-   "Carousel-Player.WBSps.ca/web/decoded.ts",
-   "Carousel-Player.WBSps.ca/web/drag.ts",
-   "Carousel-Player.WBSps.ca/web/drum.ts",
-   "Carousel-Player.WBSps.ca/web/index.ts",
-   "Carousel-Player.WBSps.ca/web/labels.ts",
-   "Carousel-Player.WBSps.ca/web/order.ts",
-   "Carousel-Player.WBSps.ca/web/player.ts",
-   "Carousel-Player.WBSps.ca/web/store.ts"
-  ],
   "2c6bd1c9b912": [
    "Carousel-Player.WBSps.ca/LICENSE",
    "Carousel-Player.WBSps.ca/NOTICE",
@@ -139,6 +114,32 @@
    "Carousel-Player.WBSps.ca/web/decoded.ts",
    "Carousel-Player.WBSps.ca/web/drum.ts",
    "Carousel-Player.WBSps.ca/web/index.ts",
+   "Carousel-Player.WBSps.ca/web/player.ts",
+   "Carousel-Player.WBSps.ca/web/store.ts"
+  ],
+  "d10f7bce56bb": [
+   "Carousel-Player.WBSps.ca/LICENSE",
+   "Carousel-Player.WBSps.ca/NOTICE",
+   "Carousel-Player.WBSps.ca/README.md",
+   "Carousel-Player.WBSps.ca/TEST.md",
+   "Carousel-Player.WBSps.ca/midi/README.md",
+   "Carousel-Player.WBSps.ca/midi/profile.json",
+   "Carousel-Player.WBSps.ca/module-interface.json",
+   "Carousel-Player.WBSps.ca/module.json",
+   "Carousel-Player.WBSps.ca/test/labels.test.ts",
+   "Carousel-Player.WBSps.ca/test/module-test.json",
+   "Carousel-Player.WBSps.ca/test/order.test.ts",
+   "Carousel-Player.WBSps.ca/test/player.test.ts",
+   "Carousel-Player.WBSps.ca/test/run.mjs",
+   "Carousel-Player.WBSps.ca/web/big-label.ts",
+   "Carousel-Player.WBSps.ca/web/card.ts",
+   "Carousel-Player.WBSps.ca/web/carousel.css",
+   "Carousel-Player.WBSps.ca/web/decoded.ts",
+   "Carousel-Player.WBSps.ca/web/drag.ts",
+   "Carousel-Player.WBSps.ca/web/drum.ts",
+   "Carousel-Player.WBSps.ca/web/index.ts",
+   "Carousel-Player.WBSps.ca/web/labels.ts",
+   "Carousel-Player.WBSps.ca/web/order.ts",
    "Carousel-Player.WBSps.ca/web/player.ts",
    "Carousel-Player.WBSps.ca/web/store.ts"
   ]
