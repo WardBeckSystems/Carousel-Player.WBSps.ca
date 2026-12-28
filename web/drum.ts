@@ -5,6 +5,7 @@
  * Why: the user's picture of a 24 cart changer. The drum turns as one group (carousel.css). Used by: index.ts.
  */
 import { SLOTS, type Cart } from './store';
+import { shownName } from './labels';
 import { maskingTape } from '../../src/modules/masking-tape';
 import { escapeMarkup } from '../../src/core/escape-markup';
 
@@ -14,8 +15,8 @@ const COLOURS = ['#e8702a', '#f1ede1', '#e9b526', '#d6342a'];
 export function drumSvg(carousel: number, carts: (Cart | null)[]): string {
   const slots = Array.from({ length: SLOTS }, (_, slot) => {
     const cart = carts[slot], angle = -(360 / SLOTS) * slot;
-    const label = cart ? `<rect x="168" y="-15" width="120" height="30" rx="2" fill="${COLOURS[slot % COLOURS.length]}"/><foreignObject x="171" y="-13" width="98" height="26" class="cr-name">${maskingTape(null, '', cart.name, { seed: cart.identifier, cls: 'cr-tape' })}</foreignObject><rect x="272" y="-6" width="12" height="12" rx="2" fill="#c9b48a"/>` : '';
-    return `<g class="cr-slot" data-cr-slot="${slot}" data-cr-place="${carousel}:${slot}"${cart ? ` data-cr-filled="${escapeMarkup(cart.name)}"` : ''} transform="rotate(${angle})"><rect x="150" y="-24" width="168" height="48" rx="5" class="cr-tray"/>${label}<text x="336" y="4" class="cr-number">${slot + 1}</text></g>`;
+    const label = cart ? `<rect x="168" y="-15" width="120" height="30" rx="2" fill="${escapeMarkup(cart.colour ?? COLOURS[slot % COLOURS.length]!)}"/><foreignObject x="171" y="-13" width="98" height="26" class="cr-name">${maskingTape(null, '', shownName(cart), { seed: cart.identifier, cls: 'cr-tape', colour: cart.colour })}</foreignObject><rect x="272" y="-6" width="12" height="12" rx="2" fill="#c9b48a"/>` : '';
+    return `<g class="cr-slot" data-cr-slot="${slot}" data-cr-place="${carousel}:${slot}"${cart ? ` data-cr-filled="${escapeMarkup(shownName(cart))}"` : ''} transform="rotate(${angle})"><rect x="150" y="-24" width="168" height="48" rx="5" class="cr-tray"/>${label}<text x="336" y="4" class="cr-number">${slot + 1}</text></g>`;
   }).join('');
   const rays = Array.from({ length: 12 }, (_, ray) => `<path d="M0 0L104 -16A105 105 0 0 1 104 16Z" transform="rotate(${ray * 30})" fill="${ray % 2 ? '#fff4db' : '#3c220c'}" opacity="0.3"/>`).join('');
   return `<svg class="cr-drum" viewBox="-360 -360 720 720" aria-hidden="true">

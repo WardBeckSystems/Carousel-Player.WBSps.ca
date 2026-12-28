@@ -72,6 +72,18 @@ The card (**PLAYLIST**, or hold the model number M749) has these controls:
 You can also drag a cart to another slot, on the drums or in the card. In the card, drag it over a CAROUSEL key to show
 the slots of that carousel.
 
+## Cart labels
+
+Rest the mouse on a cart of a drum (or press and hold it with a finger) to see its label large. In the card, push the
+**✎** key of a slot. In the large label:
+
+- **NAME** renames the cart. An empty name gives the file's name again.
+- **ALIAS** is what the drum, the decks and the card show in place of the name.
+- A colour paints the cart. **AUTO** gives the colour of its slot again.
+
+The label belongs to the file, so it follows the cart to any slot and carousel. The file is not changed, and a cart that
+plays goes on. Enter or CLOSE keeps the changes; Escape drops what you typed and did not leave.
+
 ## Play order and blank spaces
 
 - A carousel keeps its 24 slots. A cart that you remove or move leaves its slot blank.
@@ -168,6 +180,7 @@ The browser keeps all data. The data does not go to another computer.
 | Audio files (all four carousels use them) | IndexedDB `wbs-carousel`, store `carts` |
 | Play order, cross fade time (one for each carousel) | `localStorage` keys `xtm.carousel.order.v2.<n>`, `xtm.carousel.crossfade.v1.<n>` |
 | Playlist name of the set; saved playlists | `localStorage` keys `xtm.carousel.set.v2`, `xtm.carousel.saved.v2` |
+| Names, aliases and colours of the carts, by file | `localStorage` key `xtm.carousel.labels.v1` |
 | Data of the version before (read when there is no v2, not changed) | `xtm.carousel.order.v1.<n>`, `xtm.carousel.name.v1.1`, `xtm.carousel.saved.v1` |
 | Sample tracks filled one time, SPEAKER (one for each carousel) | `localStorage` keys `xtm.carousel.stocked.v1.<n>`, `xtm.carousel.speaker.v1.<n>` |
 | Sample tracks | in memory only (the address list is `samples/tracks.json` of the site, then the published list) |
@@ -206,6 +219,7 @@ them by hand.
 | `web/player.ts` | The two decks, the rotation, the cross fade and the moves |
 | `web/order.ts` | The play order with its blank spaces, and the playlists |
 | `web/drag.ts` | Dragging a cart to another slot |
+| `web/labels.ts`, `web/big-label.ts` | The name, alias and colour of a cart, and the large label |
 | `web/card.ts` | The PLAYLIST card |
 | `web/drum.ts` | The drawing of the drum |
 | `web/store.ts` | The data that the browser keeps |

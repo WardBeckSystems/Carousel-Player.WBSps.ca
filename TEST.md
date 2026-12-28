@@ -6,6 +6,7 @@ In a checkout of the XTM:
 
 ```sh
 node Carousel-Player.WBSps.ca/test/order.test.ts                  # the play order and the playlists, Node alone
+node Carousel-Player.WBSps.ca/test/labels.test.ts                 # the names, aliases and colours, Node alone
 node Carousel-Player.WBSps.ca/test/player.test.ts                 # the rotation and its two decks, Node alone
 node tools/module-test.mjs Carousel-Player.WBSps.ca               # the four modules on the CAROUSEL view
 ```
@@ -29,5 +30,9 @@ Open the XTM, PLAYOUT → CAROUSEL. The Audio Tap is not necessary.
     that the sound does not stop.
 11. Do the same with MOVE and HERE in the card, and with a finger on a touch screen.
 12. Push SAVE, move a cart, open another playlist, then this one. Make sure that all four carousels have their orders.
+
+13. Rest the mouse on a cart. Make sure that its large label opens and stays while you move onto it. Give it an alias
+    and a colour. Make sure that the drum, the deck and the card show them, and that a playing cart goes on.
+14. On a touch screen, press and hold a cart. Make sure that the large label opens.
 
 Last test by hand: not recorded.
