@@ -18,7 +18,7 @@ export const pushKey = (action: string, text: string, lit = false): string => `<
 /** `shown`: the carousel whose slots the card lists. `picked`: the cart that MOVE took, to put somewhere. */
 export function cardHtml(player: Player, shown: Player, picked: Place | null): string {
   const saved = Object.keys(readSaved()).sort().map((name) => pushKey(`open:${escapeMarkup(name)}`, escapeMarkup(name), name === player.name)).join('');
-  const files = player.library.map((cart) => `<li><span>${escapeMarkup(shownName(cart))}</span>${pushKey(`put:${cart.identifier}`, 'PUT')}${isSample(cart.identifier) ? '' : pushKey(`delete:${cart.identifier}`, 'DELETE')}</li>`).join('');
+  const files = player.library.map((cart) => `<li><span>${escapeMarkup(shownName(cart))}</span>${pushKey(`put:${escapeMarkup(cart.identifier)}`, 'PUT')}${isSample(cart.identifier) ? '' : pushKey(`delete:${escapeMarkup(cart.identifier)}`, 'DELETE')}</li>`).join('');
   const playing = new Set(SIDES.filter((side) => shown.decks[side].source).map((side) => shown.decks[side].slot));
   const slots = Array.from({ length: SLOTS }, (_, slot) => {
     const cart = shown.carts[slot], place = `${shown.number}:${slot}`;
