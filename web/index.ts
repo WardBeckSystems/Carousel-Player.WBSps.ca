@@ -17,6 +17,8 @@ import { shownName } from './labels';
 import { dragCarts, placeOf } from './drag';
 import type { Place } from './order';
 import { drumSvg } from './drum';
+import { patchCarousels } from './patch';
+import { tapBase } from '../../src/core/tap-base';
 import { SLOTS, PLAYERS } from './store';
 import { loadSamples, onSamples, sampleStatus } from '../../src/modules/sample-library';
 import { maskingTape } from '../../src/modules/masking-tape';
@@ -222,6 +224,7 @@ export class CarouselView {
     onSamples(() => carousels.forEach((carousel) => carousel.showSamples()));
     onShown(this.element, (shown) => {
       if (!shown) return;
+      void patchCarousels(tapBase());
       // the sample tracks come when the carts are on screen; a track that did not come is tried again at each showing
       void loadSamples().then(() => carousels.forEach((carousel) => carousel.show()));
       if (stepped) return;

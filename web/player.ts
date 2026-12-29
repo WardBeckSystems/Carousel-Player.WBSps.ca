@@ -9,7 +9,7 @@
  */
 import { readLibrary, saveCart, removeCart, onLibrary, libraryChanged, readOrder, saveOrder, readSet, saveSet, readSaved, writeSaved, readCrossfade, saveCrossfade, readStocked, saveStocked, readSpeaker, saveSpeaker, readLabels, saveLabels, type Cart } from './store';
 import { changeLabel, labelled, shownName, type Label } from './labels';
-import { SLOTS, PLAYERS, blankInPlaylists, followsDirectly, freeSlot, lastOccupied, occupiedAfter, occupiedFrom, swapPlaces, type Order, type Place } from './order';
+import { SLOTS, PLAYERS, blankInPlaylists, followsDirectly, freeSlot, occupiedAfter, occupiedFrom, STOCK_RUN, stockOrder, swapPlaces, type Order, type Place } from './order';
 import { isSample, onSamples, sampleFile, sampleList, sampleName } from '../../src/modules/sample-library';
 import { TabUplink } from '../../src/modules/tab-uplink';
 import { tapBase } from '../../src/core/tap-base';
@@ -145,14 +145,17 @@ export class Player {
     } catch { /* no Audio Tap: the carousel plays in this page only */ }
   }
   /**
-   * Puts the sample tracks in the free slots after the last cart, one time. The four carousels start six tracks apart,
-   * so each holds every track and they do not play the same one. A cart of the user stays in its slot.
+   * Puts the sample tracks in the free slots after the last cart, one time: five carts, then a space (user,
+   * 2026-12-28: "only populate 5 then a space"). The four carousels start five tracks apart, so they do not play the
+   * same one. A cart of the user stays in its slot.
    */
   private stock(): void {
     const samples = sampleList();
     if (!samples.length || readStocked(this.number)) return;
     const order = readOrder(this.number);
-    for (let slot = lastOccupied(order) + 1; slot < SLOTS; slot++) order[slot] = samples[((this.number - 1) * 6 + slot) % samples.length]!.identifier;
+    // a carousel that holds only sample tracks is laid out again from the first slot
+    if (order.every((held) => held === null || isSample(held))) order.fill(null);
+    stockOrder(order, samples.map((sample) => sample.identifier), (this.number - 1) * STOCK_RUN);
     saveOrder(this.number, order);
     saveStocked(this.number);
   }

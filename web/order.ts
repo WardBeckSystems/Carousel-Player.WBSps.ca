@@ -32,6 +32,18 @@ export const toOrder = (list: unknown): Order =>
 export const carryOver = (saved: Record<string, unknown>): Record<string, Playlist> =>
   Object.fromEntries(Object.entries(saved).map(([name, list]) => [name, { order: toOrder(list) }]));
 
+/** The number of carts that are stocked before each blank space. */
+export const STOCK_RUN = 5;
+/**
+ * Puts the sample tracks in the slots after the last cart of `order`: STOCK_RUN carts, then a blank space, round the
+ * drum. `first` is the track that the first of them takes. A blank space takes no track.
+ */
+export function stockOrder(order: Order, tracks: readonly string[], first: number): void {
+  let track = first;
+  for (let slot = lastOccupied(order) + 1; slot < SLOTS; slot++)
+    order[slot] = slot % (STOCK_RUN + 1) === STOCK_RUN ? null : tracks[track++ % tracks.length]!;
+}
+
 /** Gives the first slot at or after `slot` that holds a cart, round the drum; null when all are blank. */
 export function occupiedFrom(slots: readonly unknown[], slot: number): number | null {
   for (let step = 0; step < SLOTS; step++) {

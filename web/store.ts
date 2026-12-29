@@ -47,7 +47,7 @@ const listeners = new Set<() => void>();
 export const onLibrary = (listener: () => void): void => { listeners.add(listener); };
 export const libraryChanged = (): void => listeners.forEach((listener) => listener());
 
-const stockKey = (player: number) => `xtm.carousel.stocked.v1.${player}`, speakerKey = (player: number) => `xtm.carousel.speaker.v1.${player}`;
+const stockKey = (player: number) => `xtm.carousel.stocked.v2.${player}`, speakerKey = (player: number) => `xtm.carousel.speaker.v1.${player}`;
 /** True when the sample tracks were put in the free slots of this carousel one time. */
 export const readStocked = (player: number): boolean => localStorage.getItem(stockKey(player)) !== null;
 export const saveStocked = (player: number): void => { localStorage.setItem(stockKey(player), '1'); };
