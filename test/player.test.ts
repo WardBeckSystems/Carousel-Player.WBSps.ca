@@ -63,7 +63,7 @@ Object.assign(globalThis, {
     waiting.push({ identifier, succeed: () => resolve({ duration: 100 }), fail: () => reject(new Error('no sound')) });
   }),
 });
-const { Player: CarouselPlayer } = await import('../web/player.ts');
+const { Player: CarouselPlayer, moveCart } = await import('../web/player.ts');
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 /** Lets the decodes through, until none waits. */
@@ -158,4 +158,39 @@ test('a cart that the user loaded on the other deck stays when the carousels are
   player.refresh();
   await decodeAll();
   assert.deepEqual(decks(player), ['one plays', 'three']);
+});
+
+/** A rotation in which the user has put 'four' on deck B by hand, while 'one' plays on deck A. */
+async function handLoaded(): Promise<Player> {
+  const player = await carousel(['one', 'two', 'three', 'four']);
+  void player.roll();
+  await decodeAll();
+  player.unload('b');
+  player.turn = 3;
+  void player.load('b');
+  await decodeAll();
+  assert.deepEqual(decks(player), ['one plays', 'four']);
+  return player;
+}
+test('a move while the rotation runs leaves the cart that the user loaded on the other deck', async () => {
+  const player = await handLoaded();
+  assert.equal(moveCart({ carousel: 1, slot: 2 }, { carousel: 1, slot: 1 }), true);
+  await decodeAll();
+  assert.deepEqual(decks(player), ['one plays', 'four']);
+});
+test('a cart put in a slot while the rotation runs leaves the cart that the user loaded on the other deck', async () => {
+  const player = await handLoaded();
+  player.put('two');
+  await decodeAll();
+  assert.equal(player.carts[4]?.identifier, 'two');
+  assert.deepEqual(decks(player), ['one plays', 'four']);
+});
+test('a move into the blank space ahead puts that cart on the deck that the rotation loaded', async () => {
+  const player = await carousel(['one', '', 'three', 'four']);
+  void player.roll();
+  await decodeAll();
+  assert.deepEqual(decks(player), ['one plays', 'three']);
+  assert.equal(moveCart({ carousel: 1, slot: 3 }, { carousel: 1, slot: 1 }), true);
+  await decodeAll();
+  assert.deepEqual(decks(player), ['one plays', 'four']);
 });
