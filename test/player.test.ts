@@ -22,7 +22,7 @@ registerHooks({
   resolve(specifier, context, nextResolve) {
     const name = specifier.split('/').pop()!;
     if (substitutes[name]) return { url: `substitute:${name}`, shortCircuit: true };
-    return nextResolve(['./store', './order', './labels'].includes(specifier) ? `${specifier}.ts` : specifier, context);
+    return nextResolve(['./store', './order', './labels', './keep'].includes(specifier) ? `${specifier}.ts` : specifier, context);
   },
   load(url, context, nextLoad) {
     if (url.startsWith('substitute:')) return { format: 'module', source: substitutes[url.slice('substitute:'.length)]!, shortCircuit: true };

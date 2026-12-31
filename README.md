@@ -9,7 +9,7 @@
 The overnight player of the [Ward-Beck XTM console](https://xtm.wbsps.ca): four 24 cart carousels, each with two decks, their VU (Volume Unit) meters and a playlist, with cross fades.
 
 - The XTM shows it under **PLAYOUT → CAROUSEL**.
-- Push **PLAYLIST**: the card shows the files, the 24 slots and the playlist name. They stay in your browser.
+- Push **PLAYLIST**: the card shows the files, the 24 slots and the playlist name. They stay in your browser; **KEEP** puts a copy in the Audio Tap.
 - **START** plays the carts in turn and cross fades between decks A and B.
 - The sound plays on this computer's browser output. The Audio Tap is not necessary.
 
@@ -64,7 +64,8 @@ The card (**PLAYLIST**, or hold the model number M749) has these controls:
 | ADD WAVE FILES | Adds audio files that the browser can read. Each file goes to the next free slot. |
 | CAROUSEL 1 … 4 | Shows the 24 slots of that carousel. |
 | PUT | Puts a file in the next free slot of the carousel shown. |
-| DELETE | Removes a file from this browser, and from the slots and saved playlists. |
+| KEEP, KEEP ALL | Puts a copy of a file, or of each file that is only in this browser, in the Audio Tap. |
+| DELETE | Removes a file from this browser, and from the slots and saved playlists. The copy in the Audio Tap stays. |
 | ▲ ▼ | Moves a cart one slot up or down. |
 | MOVE, then HERE | Moves a cart to any slot of any of the four carousels. |
 | ✕ | Removes a cart from its slot. |
@@ -173,11 +174,21 @@ The tests and the procedure by hand: [TEST.md](TEST.md).
 
 ## Storage
 
-The browser keeps all data. The data does not go to another computer.
+The browser keeps all data. A sound that you add is only in this browser, and the browser can lose it. The data does not go to
+another computer until you push KEEP.
+
+**KEEP** gives a sound to the Audio Tap: it goes through its import, gets a UUID (Universally Unique Identifier) and is in
+its catalogue. The card says IN THE AUDIO TAP only after the Tap gave the same checksum back. The file here is then a copy: when
+the browser loses it, the carousel gets it from the Tap again. A sound that was not kept stays here, and the card says why.
+
+- The Tap needs a store for imports (`WBS_IMPORT_STORES`). It takes WAVE files. Another format goes to its quarantine and is not kept.
+- The page needs HTTPS (Hypertext Transfer Protocol Secure) or the address `localhost`: only there can a browser make a checksum.
+- DELETE removes the copy and the reference of this browser, and never the file of the Tap.
 
 | Data | Where |
 |---|---|
 | Audio files (all four carousels use them) | IndexedDB `wbs-carousel`, store `carts` |
+| The references to the sounds in the Audio Tap, by file. They go into the `.WBS` file | `localStorage` key `xtm.carousel.kept.v1` |
 | Play order, cross fade time (one for each carousel) | `localStorage` keys `xtm.carousel.order.v2.<n>`, `xtm.carousel.crossfade.v1.<n>` |
 | Playlist name of the set; saved playlists | `localStorage` keys `xtm.carousel.set.v2`, `xtm.carousel.saved.v2` |
 | Names, aliases and colours of the carts, by file | `localStorage` key `xtm.carousel.labels.v1` |
@@ -223,6 +234,7 @@ them by hand.
 | `web/card.ts` | The PLAYLIST card |
 | `web/drum.ts` | The drawing of the drum |
 | `web/store.ts` | The data that the browser keeps |
+| `web/keep.ts` | KEEP: a sound to the Audio Tap, and back |
 | `web/carousel.css` | The styles of the face |
 | `module.json` | The card of the module, for its board and its README |
 

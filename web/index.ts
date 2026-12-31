@@ -11,7 +11,7 @@ import { squareVuSvg, sqvuNeedle, moveDial } from '../../src/modules/square-vu';
 import { shownFrames, onShown } from '../../src/modules/visible-loop';
 import { boardSource, boardChanged, openBoardOf, type Held } from '../../src/modules/board-parts';
 import { cardHtml, pushKey } from './card';
-import { Player, SIDES, carouselPlayer, labelCart, moveCart, type Side } from './player';
+import { Player, SIDES, carouselPlayer, keepSounds, labelCart, moveCart, type Side } from './player';
 import { closeLabel, labelCarts, openLabel, type LabelStore } from './big-label';
 import { shownName } from './labels';
 import { dragCarts, placeOf } from './drag';
@@ -136,6 +136,7 @@ class Carousel {
     }
     else if (action === 'pick') this.pick(placeOf(argument));
     else if (action === 'here') { const from = this.picked; this.pick(null); if (from) moveCart(from, placeOf(argument)); }
+    else if (action === 'keep') void keepSounds(argument || undefined);
     else if (action === 'delete') void player.deleteFile(argument);
     else if (action === 'out') { const place = placeOf(argument); carouselPlayer(place.carousel)?.takeOut(place.slot); }
     else if (action === 'up' || action === 'down') { const place = placeOf(argument); moveCart(place, { ...place, slot: place.slot + (action === 'up' ? -1 : 1) }); }

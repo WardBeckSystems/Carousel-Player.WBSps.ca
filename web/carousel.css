@@ -41,6 +41,10 @@
 .cr-slots li { min-height: 0; }
 .cr-board .cr-slots .cr-key { height: calc(100% - 2px); max-height: 24px; min-height: 0; }
 .cr-list li span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* where a sound of the user is (keep.ts), on a line of its own */
+.cr-files .cr-list li { flex-wrap: wrap; }
+.cr-files .cr-where { flex: 0 0 100%; font-size: 10px; line-height: 1.2; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.8; }
+.cr-files .cr-alone { flex: 0 0 100%; font-size: 10px; line-height: 1.2; }
 .cr-slots .cr-list { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(12, minmax(0, 1fr)); overflow: hidden; grid-auto-flow: column; column-gap: 12px; }
 .cr-slots li b { width: 20px; text-align: right; }
 .cr-slots li.on { color: #ff3b2f; }

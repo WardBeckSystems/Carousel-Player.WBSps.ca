@@ -10,6 +10,7 @@ import { SLOTS, PLAYERS, readSaved } from './store';
 import type { Place } from './order';
 import { shownName } from './labels';
 import { SIDES, type Player } from './player';
+import { isWorking, readKept, whereItIs } from './keep';
 import { isSample, sampleStatus } from '../../src/modules/sample-library';
 import { escapeMarkup } from '../../src/core/escape-markup';
 
@@ -18,7 +19,12 @@ export const pushKey = (action: string, text: string, lit = false): string => `<
 /** `shown`: the carousel whose slots the card lists. `picked`: the cart that MOVE took, to put somewhere. */
 export function cardHtml(player: Player, shown: Player, picked: Place | null): string {
   const saved = Object.keys(readSaved()).sort().map((name) => pushKey(`open:${escapeMarkup(name)}`, escapeMarkup(name), name === player.name)).join('');
-  const files = player.library.map((cart) => `<li><span>${escapeMarkup(shownName(cart))}</span>${pushKey(`put:${escapeMarkup(cart.identifier)}`, 'PUT')}${isSample(cart.identifier) ? '' : pushKey(`delete:${escapeMarkup(cart.identifier)}`, 'DELETE')}</li>`).join('');
+  const kept = readKept(), alone = player.library.filter((cart) => !isSample(cart.identifier) && !kept[cart.identifier]).length;
+  const files = player.library.map((cart) => {
+    const identifier = escapeMarkup(cart.identifier), where = isSample(cart.identifier) ? '' : escapeMarkup(whereItIs(cart));
+    const own = where && `${kept[cart.identifier] ? '' : pushKey(`keep:${identifier}`, 'KEEP', isWorking(cart.identifier))}${pushKey(`delete:${identifier}`, 'DELETE')}<small class="cr-where" title="${where}">${where}</small>`;
+    return `<li><span>${escapeMarkup(shownName(cart))}</span>${pushKey(`put:${identifier}`, 'PUT')}${own}</li>`;
+  }).join('');
   const playing = new Set(SIDES.filter((side) => shown.decks[side].source).map((side) => shown.decks[side].slot));
   const slots = Array.from({ length: SLOTS }, (_, slot) => {
     const cart = shown.carts[slot], place = `${shown.number}:${slot}`;
@@ -35,7 +41,7 @@ export function cardHtml(player: Player, shown: Player, picked: Place | null): s
       <span>CROSS FADE</span>${pushKey('fade:-1', '−')}<span class="cr-screen">${player.crossfade} s</span>${pushKey('fade:1', '+')}</div>
     <div class="cr-row">SAVED ${saved || '<span>NONE YET</span>'}</div>
     <div class="cr-columns">
-      <div class="cr-files"><div class="cr-row">FILES ${player.library.length}${pushKey('add', 'ADD WAVE FILES')}</div><ol class="cr-list">${files || '<li>ADD YOUR WAVE FILES</li>'}</ol></div>
+      <div class="cr-files"><div class="cr-row">FILES ${player.library.length}${pushKey('add', 'ADD WAVE FILES')}${alone ? `${pushKey('keep', 'KEEP ALL')}<small class="cr-alone">${alone} ONLY IN THIS BROWSER, WHICH CAN LOSE ${alone === 1 ? 'IT' : 'THEM'}. KEEP PUTS A COPY IN THE AUDIO TAP.</small>` : ''}</div><ol class="cr-list">${files || '<li>ADD YOUR WAVE FILES</li>'}</ol></div>
       <div class="cr-slots"><div class="cr-row">CAROUSEL ${tabs}<span>SLOTS ${shown.carts.filter(Boolean).length} OF ${SLOTS}</span></div><ol class="cr-list">${slots}</ol></div>
     </div>
     <div class="cr-screen">${escapeMarkup(shown.message || player.message || sampleStatus().message || player.name)}</div>

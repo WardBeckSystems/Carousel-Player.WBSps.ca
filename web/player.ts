@@ -14,6 +14,7 @@ import { isSample, onSamples, sampleFile, sampleList, sampleName } from '../../s
 import { TabUplink } from '../../src/modules/tab-uplink';
 import { tapBase } from '../../src/core/tap-base';
 import { decodeCart } from './decoded';
+import { fetchKept, forgetKept, keepCart, readKept } from './keep';
 
 export type Side = 'a' | 'b';
 export const SIDES: Side[] = ['a', 'b'];
@@ -34,6 +35,21 @@ export const carouselPlayer = (number: number): Player | undefined => carousels.
 export function labelCart(identifier: string, change: Label): void {
   saveLabels(changeLabel(readLabels(), identifier, change));
   eachCarousel((player) => player.relabel());
+}
+
+/** Gives the sound `identifier` to the Audio Tap, or without it each sound that is only in this browser, one after the other. */
+export async function keepSounds(identifier?: string): Promise<void> {
+  for (const cart of await readLibrary()) {
+    if (identifier === undefined || cart.identifier === identifier) await keepCart(cart, () => eachCarousel((player) => player.relabel()));
+  }
+}
+
+/** Reads a kept sound from the Audio Tap, and puts it in this browser again as a copy. */
+async function bringBack(identifier: string): Promise<Blob> {
+  const file = await fetchKept(identifier), kept = readKept()[identifier];
+  // the user can have deleted it meanwhile; a full browser plays it without a copy
+  if (kept) await saveCart({ identifier, name: kept.name, file }).then(libraryChanged, () => {});
+  return file;
 }
 
 /** Writes the four play orders as the saved playlist of the set, when the set is one. */
@@ -161,8 +177,10 @@ export class Player {
   }
   /** Reads the files and the play order again. */
   private async reload(): Promise<void> {
-    const kept = await readLibrary();
-    this.files = [...kept, ...sampleList().map((sample) => ({ identifier: sample.identifier, name: sample.name }))];
+    const local = await readLibrary();
+    // a kept sound stays in the list when this browser has lost its copy
+    const away = Object.entries(readKept()).filter(([identifier]) => !local.some((cart) => cart.identifier === identifier)).map(([identifier, { name }]) => ({ identifier, name }));
+    this.files = [...local, ...away, ...sampleList().map((sample) => ({ identifier: sample.identifier, name: sample.name }))];
     this.refresh();
   }
   /** Reads the files of the list and of the slots, each with its label. */
@@ -237,9 +255,10 @@ export class Player {
     order[slot] = null;
     this.keep(order);
   }
-  /** Removes the file from this browser; its slots in each carousel and saved playlist become blank. */
+  /** Removes the file from this browser, and never from the Audio Tap; its slots in each carousel and saved playlist become blank. */
   async deleteFile(identifier: string): Promise<void> {
     await removeCart(identifier);
+    forgetKept(identifier);
     const labels = readLabels();
     delete labels[identifier];
     saveLabels(labels);
@@ -297,7 +316,7 @@ export class Player {
 
   /** Gives the decoded sound of a cart. A cart that two carousels hold is decoded one time. */
   private decode(cart: Cart): Promise<AudioBuffer> {
-    return decodeCart(cart.identifier, async () => cart.file ?? sampleFile(cart.identifier));
+    return decodeCart(cart.identifier, async () => cart.file ?? (isSample(cart.identifier) ? sampleFile(cart.identifier) : bringBack(cart.identifier)));
   }
   /** Decodes the first cart from the gate and the one after it, so that LOAD and the next cross fade have no wait. */
   ready(): void {
@@ -321,8 +340,10 @@ export class Player {
       const sound = await this.decode(cart);
       if (this.decks[side] !== deck) return false;
       deck.sound = sound;
-    } catch {
-      if (this.decks[side] === deck) { this.decks[side] = emptyDeck(); this.undecodable = slot; this.say(`CANNOT PLAY ${shownName(cart)}`); }
+    } catch (problem) {
+      // without a copy in this browser, the reason is the Audio Tap and not the sound
+      const reason = !cart.file && readKept()[cart.identifier] && problem instanceof Error ? `: ${problem.message}` : '';
+      if (this.decks[side] === deck) { this.decks[side] = emptyDeck(); this.undecodable = slot; this.say(`CANNOT PLAY ${shownName(cart)}${reason}`); }
       return false;
     }
     this.changed();
