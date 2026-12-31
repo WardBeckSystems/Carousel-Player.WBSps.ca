@@ -9,8 +9,11 @@ node Carousel-Player.WBSps.ca/test/order.test.ts                  # the play ord
 node Carousel-Player.WBSps.ca/test/labels.test.ts                 # the names, aliases and colours, Node alone
 node Carousel-Player.WBSps.ca/test/player.test.ts                 # the rotation and its two decks, Node alone
 node Carousel-Player.WBSps.ca/test/patch.test.ts                  # the patches to the radio mixers, Node alone
+node Carousel-Player.WBSps.ca/test/page.test.mjs                  # the large label and the drag, in headless Chrome
 node tools/module-test.mjs Carousel-Player.WBSps.ca               # the four modules on the CAROUSEL view
 ```
+
+`page.test.mjs` cannot reach an Audio Tap: port 8467 is blocked under every host name, and a stand-in answers. It uses the mouse and the finger of the browser itself: rest, hold, type, colour, drag, load the page again, and each of these while the drum turns under a mouse that stands still. A real mouse, a real touch screen, Firefox and Safari stay for the test by hand.
 
 ## Test by hand
 
