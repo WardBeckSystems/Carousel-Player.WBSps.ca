@@ -101,12 +101,7 @@ The bucket has four carousels with 24 slots each, and each carousel has two deck
 <!-- made:use -->
 Open the XTM at [#carousel](https://xtm.wbsps.ca/#carousel).
 
-1. PUSH PLAYLIST, then pick your files.
-2. WATCH the drum when the card closes.
-3. PUSH START to play the carts.
-4. PUSH NEXT to cross fade now.
-5. PUSH STOP to end.
-6. LISTEN. The playing cart goes silent.
+The steps of each job are in the [Manual](#manual).
 <!-- /made:use -->
 
 **Sample tracks.** When the carousels first show, the sample tracks of
