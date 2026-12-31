@@ -8,6 +8,7 @@ In a checkout of the XTM:
 node Carousel-Player.WBSps.ca/test/order.test.ts                  # the play order and the playlists, Node alone
 node Carousel-Player.WBSps.ca/test/labels.test.ts                 # the names, aliases and colours, Node alone
 node Carousel-Player.WBSps.ca/test/player.test.ts                 # the rotation and its two decks, Node alone
+node Carousel-Player.WBSps.ca/test/patch.test.ts                  # the patches to the radio mixers, Node alone
 node tools/module-test.mjs Carousel-Player.WBSps.ca               # the four modules on the CAROUSEL view
 ```
 
