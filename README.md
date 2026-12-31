@@ -15,6 +15,87 @@ The overnight player of the [Ward-Beck XTM console](https://xtm.wbsps.ca): four 
 
 This repository is a submodule of the XTM; it builds there.
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+### M749 Carousel Player
+
+#### What it is for
+
+The M749 plays spots, jingles and songs in a fixed order, like a carousel with 24 cartridges. Use it for breaks that must run by themselves, or start each cart by hand.
+
+#### How it works
+
+The bucket has four carousels with 24 slots each, and each carousel has two decks, A and B. While one deck plays, the carousel loads the next cart on the other deck. When the next slot has a cart, the two cross fade. Before an empty slot, the cart plays to its end first. The sound comes from this browser; with an Audio Tap it also goes out as a flow. Your files stay in this browser.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **VU A and VU B** | Show the level of each deck. 0 VU is −20 dBFS. |
+| 2 | **Deck screens** | Show the name of the cart on the deck and the time that is left. |
+| 3 | **LOAD A and LOAD B** | Put the cart at the gate on that deck. |
+| 4 | **START A and START B** | Start the cart on that deck. |
+| 5 | **UNLOAD A and UNLOAD B** | Stop the deck and give the cart back to its slot. |
+| 6 | **Sample track screen** | Counts the sample tracks while they load. |
+| 7 | **Drum** | Shows the 24 slots with their labels. The gate is at the right side. Drag a cart to move it to another slot or to another carousel. Rest the mouse or hold a finger on a cart to open its label. |
+| 8 | **Label card** | After you rest the pointer on a cart. Sets the name, the short name and the colour of a cart. AUTO gives the colour back to the carousel, and CLOSE closes the card. |
+| 9 | **START** | Starts the run: the carts play one after the other. |
+| 10 | **STOP** | Stops the run and both decks. |
+| 11 | **ADVANCE** | Turns the drum by one slot. |
+| 12 | **NEXT** | Cross fades to the next cart now. |
+| 13 | **PLAYLIST** | Opens the card with the playlists, the cross fade and the files. |
+| 14 | **SPEAKER** | Sends this carousel to the loudspeakers of this computer. At the start only carousel 1 has it in. |
+| 15 | **PLAYLIST NAME, SAVE and DELETE PLAYLIST** | On the PLAYLIST card. Name, save or delete the order of all four carousels as one playlist. SAVED lists the playlists that you have. |
+| 16 | **CROSS FADE − and +** | On the PLAYLIST card. Set the time of the cross fade from 0 to 12 s in steps of 1 s. It starts at 4 s. |
+| 17 | **FILES** | On the PLAYLIST card. Adds wave files with ADD WAVE FILES, puts a file in a slot with PUT, keeps it with KEEP and removes it with DELETE. |
+| 18 | **Slot list** | On the PLAYLIST card. Lists the 24 slots of the picked carousel. The keys beside a slot rename it, move it up or down, move it to another place or empty it. |
+
+#### How to run a break by itself
+
+1. Push PLAYLIST and push ADD WAVE FILES.
+2. Pick the files of the break.
+3. Push PUT beside each file to give it a slot.
+4. Set CROSS FADE to 0 s for spots, or to 4 s for music.
+5. Close the card and push START.
+
+**Result:** The carts play in the order of the slots until you push STOP.
+
+#### How to start a cart by hand
+
+1. Push ADVANCE until the cart is at the gate.
+2. Push LOAD A.
+3. Read the name on the screen of deck A.
+4. Push START A at the right moment.
+
+**Result:** The cart starts at once and the screen counts its time down.
+
+#### How to keep the order for tomorrow
+
+1. Push PLAYLIST.
+2. Type a name at PLAYLIST NAME.
+3. Push KEEP ALL so that the files stay in this browser.
+4. Push SAVE.
+
+**Result:** The name stands at SAVED, and a push on it brings all four carousels back.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The carousel turns and the VU moves, but you hear nothing. | SPEAKER is out on this carousel. | Push SPEAKER, or listen to its flow in the router. |
+| A screen shows SLOT and a number and IS EMPTY. | There is no cart at the gate. | Push ADVANCE to the next cart, or put a file in that slot. |
+| You cannot drag a cart; the screen shows IS ON A DECK. | The cart is on deck A or B. | Push UNLOAD on that deck first. |
+| The screen shows CANNOT PLAY and a name. | The browser cannot read this file. | Save the sound as a WAVE file and add it again. |
+| Your files are gone on another computer. | The files are only in the browser where you added them. | Add the files on that computer too. |
+
+#### Good to know
+
+- The module has sample tracks at the start, so you can try it without files of your own.
+<!-- /made:manual -->
+
 ## How to use
 
 <!-- made:use -->

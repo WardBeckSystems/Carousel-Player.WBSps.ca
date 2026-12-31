@@ -1,0 +1,73 @@
+{
+  "modules": [
+    {
+      "model": "M749",
+      "name": "Carousel Player",
+      "purpose": "The M749 plays spots, jingles and songs in a fixed order, like a carousel with 24 cartridges. Use it for breaks that must run by themselves, or start each cart by hand.",
+      "works": "The bucket has four carousels with 24 slots each, and each carousel has two decks, A and B. While one deck plays, the carousel loads the next cart on the other deck. When the next slot has a cart, the two cross fade. Before an empty slot, the cart plays to its end first. The sound comes from this browser; with an Audio Tap it also goes out as a flow. Your files stay in this browser.",
+      "controls": [
+        {"name": "VU A and VU B", "does": "Show the level of each deck. 0 VU is −20 dBFS.", "match": ["[data-cr-vu]", ".ir-vu-lamp"]},
+        {"name": "Deck screens", "does": "Show the name of the cart on the deck and the time that is left.", "match": ["[data-cr-deck] .cr-screen"]},
+        {"name": "LOAD A and LOAD B", "does": "Put the cart at the gate on that deck.", "match": ["[data-cr^='load:']"]},
+        {"name": "START A and START B", "does": "Start the cart on that deck.", "match": ["[data-cr^='play:']"]},
+        {"name": "UNLOAD A and UNLOAD B", "does": "Stop the deck and give the cart back to its slot.", "match": ["[data-cr^='unload:']"]},
+        {"name": "Sample track screen", "does": "Counts the sample tracks while they load.", "match": ["[data-cr-samples]", ".cr-samples"]},
+        {"name": "Drum", "does": "Shows the 24 slots with their labels. The gate is at the right side. Drag a cart to move it to another slot or to another carousel. Rest the mouse or hold a finger on a cart to open its label.", "match": [".cr-drum"]},
+        {"name": "Label card", "where": "After you rest the pointer on a cart", "does": "Sets the name, the short name and the colour of a cart. AUTO gives the colour back to the carousel, and CLOSE closes the card."},
+        {"name": "START", "does": "Starts the run: the carts play one after the other.", "match": ["[data-cr=start]"]},
+        {"name": "STOP", "does": "Stops the run and both decks.", "match": ["STOP"]},
+        {"name": "ADVANCE", "does": "Turns the drum by one slot.", "match": ["ADVANCE"]},
+        {"name": "NEXT", "does": "Cross fades to the next cart now.", "match": ["NEXT"]},
+        {"name": "PLAYLIST", "does": "Opens the card with the playlists, the cross fade and the files.", "match": ["PLAYLIST"]},
+        {"name": "SPEAKER", "does": "Sends this carousel to the loudspeakers of this computer. At the start only carousel 1 has it in.", "match": ["SPEAKER"]},
+        {"name": "PLAYLIST NAME, SAVE and DELETE PLAYLIST", "where": "On the PLAYLIST card", "does": "Name, save or delete the order of all four carousels as one playlist. SAVED lists the playlists that you have."},
+        {"name": "CROSS FADE − and +", "where": "On the PLAYLIST card", "does": "Set the time of the cross fade from 0 to 12 s in steps of 1 s. It starts at 4 s."},
+        {"name": "FILES", "where": "On the PLAYLIST card", "does": "Adds wave files with ADD WAVE FILES, puts a file in a slot with PUT, keeps it with KEEP and removes it with DELETE."},
+        {"name": "Slot list", "where": "On the PLAYLIST card", "does": "Lists the 24 slots of the picked carousel. The keys beside a slot rename it, move it up or down, move it to another place or empty it."}
+      ],
+      "tasks": [
+        {
+          "title": "run a break by itself",
+          "steps": [
+            "Push PLAYLIST and push ADD WAVE FILES.",
+            "Pick the files of the break.",
+            "Push PUT beside each file to give it a slot.",
+            "Set CROSS FADE to 0 s for spots, or to 4 s for music.",
+            "Close the card and push START."
+          ],
+          "result": "The carts play in the order of the slots until you push STOP."
+        },
+        {
+          "title": "start a cart by hand",
+          "steps": [
+            "Push ADVANCE until the cart is at the gate.",
+            "Push LOAD A.",
+            "Read the name on the screen of deck A.",
+            "Push START A at the right moment."
+          ],
+          "result": "The cart starts at once and the screen counts its time down."
+        },
+        {
+          "title": "keep the order for tomorrow",
+          "steps": [
+            "Push PLAYLIST.",
+            "Type a name at PLAYLIST NAME.",
+            "Push KEEP ALL so that the files stay in this browser.",
+            "Push SAVE."
+          ],
+          "result": "The name stands at SAVED, and a push on it brings all four carousels back."
+        }
+      ],
+      "faults": [
+        {"sign": "The carousel turns and the VU moves, but you hear nothing.", "cause": "SPEAKER is out on this carousel.", "remedy": "Push SPEAKER, or listen to its flow in the router."},
+        {"sign": "A screen shows SLOT and a number and IS EMPTY.", "cause": "There is no cart at the gate.", "remedy": "Push ADVANCE to the next cart, or put a file in that slot."},
+        {"sign": "You cannot drag a cart; the screen shows IS ON A DECK.", "cause": "The cart is on deck A or B.", "remedy": "Push UNLOAD on that deck first."},
+        {"sign": "The screen shows CANNOT PLAY and a name.", "cause": "The browser cannot read this file.", "remedy": "Save the sound as a WAVE file and add it again."},
+        {"sign": "Your files are gone on another computer.", "cause": "The files are only in the browser where you added them.", "remedy": "Add the files on that computer too."}
+      ],
+      "notes": [
+        "The module has sample tracks at the start, so you can try it without files of your own."
+      ]
+    }
+  ]
+}
