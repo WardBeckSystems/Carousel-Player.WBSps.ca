@@ -3,6 +3,9 @@
 .cr-decks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .cr-deck { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cr-vu svg { width: 100%; height: auto; display: block; }
+/* what is left of the cart (user, 2027-01-01: "50 % is half the audio left") */
+.cr-left { height: 5px; margin-top: 2px; border-radius: 1px; background: #071009; box-shadow: inset 0 0 0 1px #000; overflow: hidden; }
+.cr-left i { display: block; height: 100%; background: #22c55e; transform: scaleX(0); transform-origin: left; }
 .cr-screen { padding: 2px 4px; border-radius: 2px; background: #0a0606; color: #ff3b2f; font: 700 11px/1.3 ui-monospace, monospace; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cr-deck .cr-screen { display: flex; justify-content: space-between; gap: 4px; margin-bottom: 3px; }
 .cr-deck .cr-screen span { overflow: hidden; text-overflow: ellipsis; }

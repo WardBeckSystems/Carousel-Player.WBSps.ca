@@ -50,7 +50,7 @@ class Carousel {
     this.element.innerHTML = `<section class="wbs-mod ir-mod cr-mod" data-rack-units="2" style="--rack-units:2" aria-label="M749 carousel player ${number}">
       <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M749</span></div>
       <div class="wbs-mod-grp cr-body">
-        <div class="cr-decks">${SIDES.map((side) => `<div class="cr-deck"><div class="cr-vu" data-cr-vu="${side}">${squareVuSvg(sqvuNeedle(), 'crop')}</div><div data-cr-deck="${side}"></div></div>`).join('')}</div>
+        <div class="cr-decks">${SIDES.map((side) => `<div class="cr-deck"><div class="cr-vu" data-cr-vu="${side}" data-meter-flow="wbs-flow-carousel-${number}">${squareVuSvg(sqvuNeedle(), 'crop')}<div class="cr-left" title="What is left of the cart: half the bar is half the audio"><i data-cr-left="${side}"></i></div></div><div data-cr-deck="${side}"></div></div>`).join('')}</div>
         <div class="cr-screen cr-samples" data-cr-samples role="status" hidden></div>
         <div class="cr-middle" data-cr-middle></div>
         <input type="file" data-cr-files accept="audio/*,.wav" multiple hidden>
@@ -205,6 +205,8 @@ class Carousel {
     for (const side of SIDES) {
       const needle = this.element.querySelector(`[data-cr-vu="${side}"] .ir-vusq-needle`);
       if (needle) moveDial(needle, this.player.volumeUnits(side));
+      const left = this.element.querySelector<HTMLElement>(`[data-cr-left="${side}"]`), width = `scaleX(${this.player.shareLeft(side).toFixed(3)})`;
+      if (left && left.style.transform !== width) left.style.transform = width;
       const time = this.element.querySelector(`[data-cr-time="${side}"]`);
       const text = clock(this.player.remaining(side));
       if (time && time.textContent !== text) time.textContent = text;

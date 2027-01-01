@@ -486,6 +486,11 @@ export class Player {
     if (!deck.sound) return 0;
     return deck.source && this.context ? Math.max(0, deck.sound.duration - (this.context.currentTime - deck.startedAt)) : deck.sound.duration;
   }
+  /** The share of the cart that is left on a deck: 1 is the whole cart, 0.5 is half the audio, 0 is an empty deck. */
+  shareLeft(side: Side): number {
+    const duration = this.decks[side].sound?.duration ?? 0;
+    return duration > 0 ? Math.min(1, this.remaining(side) / duration) : 0;
+  }
   /** The level of a deck in VU (volume units): 0 is −20 decibels relative to full scale. */
   volumeUnits(side: Side): number {
     const analyser = this.decks[side].analyser;
